@@ -64,6 +64,14 @@ const ensureRendererOverlaySupport = vm => {
     };
 };
 
+const normalizeExtensionURL = url => {
+    const trimmed = String(url || '').trim();
+    // Accept bare domains typed into the Extension Loader prompt.
+    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//') ?
+        trimmed : `https://${trimmed}`;
+    return new URL(withScheme, window.location.href).href;
+};
+
 const getExtensionPath = url => {
     try {
         return new URL(url, window.location.href).pathname.toLowerCase();
@@ -104,6 +112,12 @@ const registerTurboWarpExtension = (extension, name, url, vm) => {
         throw new Error('The extension ID must contain only letters and numbers.');
     }
 
+    if (vm.extensionManager.isExtensionLoaded &&
+        vm.extensionManager.isExtensionLoaded(extensionId)) {
+        if (url) loadedExtensionsByURL.set(url, extensionId);
+        return extensionId;
+    }
+
     const entry = {
         extensionId: extensionId,
         name: info.name || extensionId,
@@ -126,6 +140,7 @@ const registerTurboWarpExtension = (extension, name, url, vm) => {
 const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
     const execute = () => new Promise((resolve, reject) => {
         let extension = null;
+        let notifyRegistered = null;
         let settled = false;
         let blobURL = null;
         let scriptRuntimeError = null;
@@ -150,11 +165,30 @@ const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
             Cast: Cast,
             fetch: (...args) => window.fetch(...args),
             download: download,
+            // TurboWarp permission helpers. Extensions here run unsandboxed
+            // in the editor page, so the answer is always yes.
+            canFetch: () => Promise.resolve(true),
+            canGeolocate: () => Promise.resolve(true),
+            canRecordAudio: () => Promise.resolve(true),
+            canRecordVideo: () => Promise.resolve(true),
+            canReadClipboard: () => Promise.resolve(true),
+            canNotify: () => Promise.resolve(true),
+            canOpenWindow: () => Promise.resolve(true),
+            canRedirect: () => Promise.resolve(true),
+            canEmbed: () => Promise.resolve(true),
+            openWindow: target => window.open(Cast.toString(target), '_blank', 'noopener,noreferrer'),
+            external: {
+                importModule: target => import(/* webpackIgnore: true */ Cast.toString(target))
+            },
             extensions: {
                 unsandboxed: true,
+                isTurboWarp: true,
+                isPenguinMod: false,
                 register: candidate => {
                     if (extension) throw new Error('A file can register only one extension.');
-                    extension = candidate;
+                    // Some extensions register a class instead of an instance.
+                    extension = (typeof candidate === 'function') ? new candidate() : candidate;
+                    if (notifyRegistered) notifyRegistered();
                 }
             },
             translate: translate
@@ -164,6 +198,9 @@ const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
 
         const script = document.createElement('script');
         script.async = true;
+        const looksLikeModule = typeof source === 'string' &&
+            /^\s*(import[\s({*'"]|export[\s{*])/m.test(source);
+        if (looksLikeModule) script.type = 'module';
         if (scriptURL) {
             script.src = scriptURL;
         } else {
@@ -196,10 +233,10 @@ const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
             script.remove();
             if (blobURL) URL.revokeObjectURL(blobURL);
         };
-        script.onload = () => {
+        const finish = () => {
             if (settled) return;
             settled = true;
-            if (scriptRuntimeError) {
+            if (scriptRuntimeError && !extension) {
                 cleanup(true);
                 reject(scriptRuntimeError);
                 return;
@@ -215,6 +252,19 @@ const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
                 reject(error);
             }
         };
+        script.onload = () => {
+            if (extension || scriptRuntimeError) {
+                finish();
+                return;
+            }
+            // Some extensions register asynchronously (after a fetch or a
+            // timer). Give them a few seconds before giving up.
+            const timeout = window.setTimeout(finish, 5000);
+            notifyRegistered = () => {
+                window.clearTimeout(timeout);
+                finish();
+            };
+        };
         script.onerror = () => {
             if (settled) return;
             settled = true;
@@ -225,41 +275,78 @@ const executeTurboWarpScript = (source, scriptURL, name, url, vm) => {
     });
 
     const loadPromise = turboWarpExtensionLoadQueue.then(execute);
-    turboWarpExtensionLoadQueue = loadPromise.catch(() => undefined);
+    turboWarpExtensionLoadQueue = loadPromise.catch(() => null);
     return loadPromise;
 };
 
 const loadTurboWarpExtensionScript = (url, vm) => {
-    let protocol;
+    let normalized;
     try {
-        protocol = new URL(url, window.location.href).protocol;
+        normalized = normalizeExtensionURL(url);
     } catch (error) {
-        return Promise.reject(error);
+        return Promise.reject(new Error(`Invalid extension URL: ${url}`));
     }
+    const protocol = new URL(normalized).protocol;
     if (protocol !== 'http:' && protocol !== 'https:') {
         return Promise.reject(new Error('Extension URLs must use HTTP or HTTPS.'));
     }
-    return executeTurboWarpScript(null, url, url, url, vm);
+    return executeTurboWarpScript(null, normalized, normalized, normalized, vm)
+        .catch(firstError => {
+            // The file may be an ES module served with a .js name. Retry by
+            // fetching it (needs CORS) and running it as a module; relative
+            // imports inside it will not resolve, but self-contained
+            // modules will load.
+            if (!window.fetch) throw firstError;
+            return window.fetch(normalized)
+                .then(response => {
+                    if (!response.ok) throw firstError;
+                    return response.text();
+                })
+                .then(source => {
+                    if (!/^\s*(import[\s({*'"]|export[\s{*])/m.test(source)) throw firstError;
+                    return executeTurboWarpScript(source, null, normalized, normalized, vm);
+                })
+                .catch(() => {
+                    throw firstError;
+                });
+        });
 };
 
-const loadXcratchModule = (url, vm) => vm.extensionManager.fetchExtension(url)
-    .then(({entry, blockClass}) => {
-        ensureExtensionLibrary(vm);
-        vm.extensionManager.registerExtensionBlock(entry, blockClass);
-        loadedExtensionsByURL.set(url, entry.extensionId);
-        return entry.extensionId;
-    });
+const loadXcratchModule = (url, vm) => {
+    const isBlob = String(url).startsWith('blob:');
+    const normalized = isBlob ? url : normalizeExtensionURL(url);
+    return vm.extensionManager.fetchExtension(normalized)
+        .then(({entry, blockClass}) => {
+            ensureExtensionLibrary(vm);
+            if (!(vm.extensionManager.isExtensionLoaded &&
+                vm.extensionManager.isExtensionLoaded(entry.extensionId))) {
+                vm.extensionManager.registerExtensionBlock(entry, blockClass);
+            }
+            loadedExtensionsByURL.set(normalized, entry.extensionId);
+            return entry.extensionId;
+        });
+};
 
 export const loadCustomExtensionURL = (url, vm) => {
-    if (loadedExtensionsByURL.has(url)) {
-        return Promise.resolve(loadedExtensionsByURL.get(url));
+    let normalized;
+    try {
+        normalized = normalizeExtensionURL(url);
+    } catch (error) {
+        return Promise.reject(new Error(`Invalid extension URL: ${url}`));
+    }
+    if (loadedExtensionsByURL.has(normalized)) {
+        return Promise.resolve(loadedExtensionsByURL.get(normalized));
     }
 
-    const path = getExtensionPath(url);
-    if (/\.js$/.test(path)) return loadTurboWarpExtensionScript(url, vm);
-    if (/\.mjs$/.test(path)) return loadXcratchModule(url, vm);
+    const path = getExtensionPath(normalized);
+    if (/\.js$/.test(path)) return loadTurboWarpExtensionScript(normalized, vm);
+    if (/\.mjs$/.test(path)) return loadXcratchModule(normalized, vm);
 
-    return loadXcratchModule(url, vm).catch(() => loadTurboWarpExtensionScript(url, vm));
+    // Unknown extension: TurboWarp scripts are far more common than Xcratch
+    // modules, and a failed script load does not register anything, so try
+    // the script first and fall back to the module loader.
+    return loadTurboWarpExtensionScript(normalized, vm)
+        .catch(() => loadXcratchModule(normalized, vm));
 };
 
 export const loadCustomExtensionFile = (file, vm) => {
@@ -274,4 +361,3 @@ export const loadCustomExtensionFile = (file, vm) => {
     }
     return file.text().then(source => executeTurboWarpScript(source, null, file.name, null, vm));
 };
-

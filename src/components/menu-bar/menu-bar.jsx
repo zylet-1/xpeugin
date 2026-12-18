@@ -74,6 +74,7 @@ import {
 
 import collectMetadata from '../../lib/collect-metadata';
 import downloadBlob from '../../lib/download-blob';
+import {blobToBase64, buildElectronTemplateZip, buildStandaloneHtml, sanitizeFilename} from '../../lib/export-project';
 
 import styles from './menu-bar.css';
 
@@ -87,7 +88,7 @@ import fileIcon from './icon--file.svg';
 import editIcon from './icon--edit.svg';
 import debugIcon from '../debug-modal/icons/icon--debug.svg';
 
-import scratchLogo from './scratch-logo.svg';
+import scratchLogo from './xpeugin-logo.svg';
 import ninetiesLogo from './nineties_logo.svg';
 import catLogo from './cat_logo.svg';
 import prehistoricLogo from './prehistoric-logo.svg';
@@ -190,6 +191,8 @@ class MenuBar extends React.Component {
             'handleRestoreOption',
             'getSaveToComputerHandler',
             'handlePackageWithTurboWarp',
+            'handleSaveAsHtml',
+            'handleSaveAsElectron',
             'restoreOptionMessage'
         ]);
     }
@@ -322,11 +325,44 @@ class MenuBar extends React.Component {
             } else {
                 window.open('https://packager.turbowarp.org/', '_blank', 'noopener,noreferrer');
             }
-        }).catch(error => {
-            if (packagerWindow) packagerWindow.close();
-            // eslint-disable-next-line no-console
-            console.error('Could not prepare the project for packaging', error);
-        });
+        })
+            .catch(error => {
+                if (packagerWindow) packagerWindow.close();
+                // eslint-disable-next-line no-console
+                console.error('Could not prepare the project for packaging', error);
+            });
+    }
+    handleSaveAsHtml () {
+        this.props.onRequestCloseFile();
+        const title = this.props.projectTitle || 'xpeugin project';
+        this.props.vm.saveProjectSb3()
+            .then(content => blobToBase64(content))
+            .then(base64 => {
+                const html = buildStandaloneHtml(title, base64);
+                downloadBlob(`${sanitizeFilename(title)}.html`,
+                    new Blob([html], {type: 'text/html'}));
+            })
+            .catch(error => {
+                // eslint-disable-next-line no-alert
+                alert(`Could not save as HTML: ${(error && error.message) || error}`);
+            });
+    }
+    handleSaveAsElectron () {
+        this.props.onRequestCloseFile();
+        const title = this.props.projectTitle || 'xpeugin project';
+        this.props.vm.saveProjectSb3()
+            .then(content => blobToBase64(content))
+            .then(base64 => {
+                // A browser cannot compile a Windows .exe by itself, so this
+                // downloads a ready-to-build Electron project; running
+                // `npm install && npm run dist` in it produces the .exe.
+                const zip = buildElectronTemplateZip(title, base64);
+                downloadBlob(`${sanitizeFilename(title)}-electron.zip`, zip);
+            })
+            .catch(error => {
+                // eslint-disable-next-line no-alert
+                alert(`Could not save as Electron: ${(error && error.message) || error}`);
+            });
     }
     restoreOptionMessage (deletedItem) {
         switch (deletedItem) {
@@ -463,7 +499,7 @@ class MenuBar extends React.Component {
                         <div className={classNames(styles.menuBarItem)}>
                             <img
                                 id="logo_img"
-                                alt="Scratch"
+                                alt="xpeugin"
                                 className={classNames(styles.scratchLogo, {
                                     [styles.clickable]: typeof this.props.onClickLogo !== 'undefined'
                                 })}
@@ -549,10 +585,24 @@ class MenuBar extends React.Component {
                                         )}</SB3Downloader>
                                     </MenuSection>
                                     <MenuSection>
+                                        <MenuItem onClick={this.handleSaveAsHtml}>
+                                            <FormattedMessage
+                                                defaultMessage="Save as HTML"
+                                                description="Menu item that downloads the project as HTML"
+                                                id="gui.menuBar.saveAsHtml"
+                                            />
+                                        </MenuItem>
+                                        <MenuItem onClick={this.handleSaveAsElectron}>
+                                            <FormattedMessage
+                                                defaultMessage="Save as Electron (.exe)"
+                                                description="Menu item that downloads an Electron project"
+                                                id="gui.menuBar.saveAsElectron"
+                                            />
+                                        </MenuItem>
                                         <MenuItem onClick={this.handlePackageWithTurboWarp}>
                                             <FormattedMessage
                                                 defaultMessage="Package project with TurboWarp"
-                                                description="Menu item that saves the current Scratch project and opens the TurboWarp Packager"
+                                                description="Menu item that opens the TurboWarp Packager"
                                                 id="gui.menuBar.packageProjectWithTurboWarp"
                                             />
                                         </MenuItem>

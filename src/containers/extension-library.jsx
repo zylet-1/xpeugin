@@ -56,6 +56,7 @@ class ExtensionLibrary extends React.PureComponent {
         if (item.customExtension) {
             loadCustomExtensionURL(item.extensionURL, this.props.vm)
                 .then(extensionId => this.props.onCategorySelected(extensionId))
+                .then(() => this.props.onRequestClose())
                 .catch(error => {
                     // eslint-disable-next-line no-alert
                     alert(`Could not load extension: ${(error && error.message) || error || 'Unknown error'}`);
@@ -72,10 +73,16 @@ class ExtensionLibrary extends React.PureComponent {
         if (id && !item.disabled) {
             if (this.props.vm.extensionManager.isExtensionLoaded(id)) {
                 this.props.onCategorySelected(id);
+                this.props.onRequestClose();
             } else {
                 this.props.vm.extensionManager.loadExtensionURL(url).then(() => {
                     this.props.onCategorySelected(id);
-                });
+                    this.props.onRequestClose();
+                })
+                    .catch(error => {
+                    // eslint-disable-next-line no-alert
+                        alert(`Could not load extension: ${(error && error.message) || error || 'Unknown error'}`);
+                    });
             }
         }
     }
@@ -95,10 +102,11 @@ class ExtensionLibrary extends React.PureComponent {
             loadCustomExtensionFile(file, vm).then(extensionId => {
                 onCategorySelected(extensionId);
                 onRequestClose();
-            }).catch(error => {
+            })
+                .catch(error => {
                 // eslint-disable-next-line no-alert
-                alert(`Could not load extension file: ${(error && error.message) || error || 'Unknown error'}`);
-            });
+                    alert(`Could not load extension file: ${(error && error.message) || error || 'Unknown error'}`);
+                });
         };
         document.body.appendChild(input);
         input.click();

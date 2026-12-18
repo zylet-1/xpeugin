@@ -1,61 +1,68 @@
-# scratch-gui
+# xpeugin
 
-## **⚠️ NOTICE: Repository Migration to Mono-Repo ⚠️**
+**xpeugin** is a Scratch editor mod (renamed from the old **xturbo** project)
+with TurboWarp and Xcratch custom extension support and extra export options.
+It is based on [scratch-gui](https://github.com/scratchfoundation/scratch-gui)
+and the [Xcratch](https://github.com/xcratch) VM fork. Scratch is a project of
+the Scratch Foundation; xpeugin is not affiliated with Scratch, TurboWarp, or
+PenguinMod.
 
-The Scratch Team has migrated the `scratch-gui` module into a new mono-repo,
-[`scratch-editor`](https://github.com/scratchfoundation/scratch-editor). This independent `scratch-gui` repository
-**will be archived**. Any new issues or pull requests should be opened in the mono-repo.
+Live editor (once GitHub Pages is enabled for this repository):
+<https://zylet-1.github.io/xpeugin/>
 
-The new mono-repo version of `scratch-gui` is published to the NPM registry as
-[`@scratch/scratch-gui`](https://www.npmjs.com/package/@scratch/scratch-gui).
+## Features
 
-**Contributors:**
+- **TurboWarp extensions**: load unsandboxed TurboWarp `.js` extensions from a
+  URL (**Add Extension > Extension Loader**), from a local file
+  (**Load Extension File**, `.js` or Xcratch `.mjs`), from the built-in
+  gallery (including SharkPool extensions), or with the `extension` query
+  parameter, which can be repeated:
 
-* I would like to thank all past contributors for their work on this repository.
-* If you are aware of valuable issues or pull requests, please consider re-opening them in the mono-repo. If you do
-  so, please link the new issue or pull request to the original one in this repository to help others find it and to
-  reduce the chance of duplicate work.
-* We apologize for the inconvenience and greatly appreciate your help with this transition!
+  ```text
+  https://zylet-1.github.io/xpeugin/?extension=https%3A%2F%2Fexample.com%2Fextension.js
+  ```
 
-For more information, see the [`scratch-editor` repository on GitHub](https://github.com/scratchfoundation/scratch-editor).
+  Bare domains are accepted in the loader prompt, ES-module extensions and
+  extensions that register asynchronously are handled, and loading the same
+  extension twice no longer fails. Local `.js` extensions run inside the
+  editor page, so only load files you trust. Xcratch `.mjs` modules must allow
+  cross-origin requests from the editor.
 
-## Overview
+- **File > Save as HTML**: downloads the project as a single `.html` file with
+  the project embedded in it, playable in a browser (green flag, stop,
+  fullscreen, keyboard/mouse/touch). The player loads the Scratch runtime from
+  a CDN, so it needs internet access when opened.
 
-Scratch GUI is a set of React components that comprise the interface for creating and running Scratch 3.0 projects.
+- **File > Save as Electron (.exe)**: a browser cannot compile a Windows
+  `.exe` by itself, so this downloads a ready-to-build Electron project
+  (`.zip`) containing your project. Unzip it, then run `npm install` and
+  `npm run dist` to get a portable Windows `.exe` in the `dist` folder.
 
-## TurboWarp and Xcratch extensions
-
-This mod uses the Xcratch VM fork. Run `npm install` and `npm start`, then open the editor and choose **Add Extension > Extension Loader** to paste a URL, or **Load Extension File** to choose a local TurboWarp `.js` or Xcratch `.mjs` file.
-
-Local `.js` extensions run inside the editor page, so only load files you trust.
-
-Extensions can also be preloaded by repeating the `extension` query parameter in the editor URL:
-
-```text
-http://localhost:8601/?extension=https%3A%2F%2Fexample.com%2Fextension.js&extension=https%3A%2F%2Fexample.com%2Fmodule.mjs
-```
-
-Remote `.js` extensions are loaded as scripts over HTTP(S). Xcratch `.mjs` modules must allow cross-origin requests from the editor.
-
-The **File** menu also includes **Package a project with TurboWarp**. It saves the current project as an `.sb3` file and opens the [TurboWarp Packager](https://packager.turbowarp.org/) so you can select that file and export a standalone game.
+- **File > Package project with TurboWarp**: saves the project as `.sb3` and
+  opens the [TurboWarp Packager](https://packager.turbowarp.org/). Use this
+  for projects that use unsandboxed TurboWarp custom extensions, which may not
+  run in the HTML/Electron player above.
 
 ## Android tablet app
 
-This repository includes a native Android WebView app for using the editor offline on Android tablets. It bundles the built editor, opens `.sb3` projects through Android's file picker, saves projects with the system Save As dialog, and supports the editor's camera and microphone prompts. Network access is only needed for online resources such as remote custom extensions or the TurboWarp Packager.
+This repository includes a native Android WebView app for using the editor
+offline on Android tablets. It bundles the built editor, opens `.sb3` projects
+through Android's file picker, saves projects with the system Save As dialog,
+and supports the editor's camera and microphone prompts. Network access is
+only needed for online resources such as remote custom extensions or the
+TurboWarp Packager.
 
-Requirements: Android Studio with Android SDK Platform 35, JDK 17 or 21, and Node.js. To build an installable debug APK on Windows:
+Requirements: Android Studio with Android SDK Platform 35, JDK 17 or 21, and
+Node.js. To build an installable debug APK on Windows:
 
 ```powershell
 npm run package:android
 ```
 
-The APK is written to `../outputs/ScratchMod-android-debug.apk`. Open the `android` folder in Android Studio to build or run the app on a tablet. The APK is debug-signed for local installation; publishing to Google Play requires your own release signing key and store listing.
-
-The Android app targets landscape tablets like the official Scratch editor. Projects stay on the device unless you choose an online feature or export/share one.
-
-To open the current build in your browser on Github Pages:
-
-<https://scratchfoundation.github.io/scratch-gui/>
+The APK is written to `../outputs/ScratchMod-android-debug.apk`. Open the
+`android` folder in Android Studio to build or run the app on a tablet. The
+APK is debug-signed for local installation; publishing to Google Play requires
+your own release signing key and store listing.
 
 ## Installation
 

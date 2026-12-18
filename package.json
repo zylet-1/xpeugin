@@ -1,13 +1,13 @@
 {
-  "name": "scratch-gui",
+  "name": "xpeugin",
   "version": "5.3.0",
-  "description": "Scratch GUI mod with TurboWarp and Xcratch extension support",
+  "description": "xpeugin: a Scratch editor mod with TurboWarp and Xcratch extension support, HTML and Electron export",
   "author": "Massachusetts Institute of Technology",
   "license": "AGPL-3.0-only",
-  "homepage": "https://github.com/scratchfoundation/scratch-gui#readme",
+  "homepage": "https://github.com/zylet-1/xpeugin#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/scratchfoundation/scratch-gui.git"
+    "url": "https://github.com/zylet-1/xpeugin.git"
   },
   "main": "./dist/scratch-gui.js",
   "scripts": {
