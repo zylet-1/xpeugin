@@ -7,21 +7,28 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
+import android.os.Build;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-import androidx.webkit.WebViewAssetLoader;
-
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final int REQUEST_FILE = 101;
@@ -49,22 +56,25 @@ public final class MainActivity extends Activity {
         ));
         setContentView(root);
 
-        WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
-
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
+        // Scale the editor to the full landscape screen: index.html declares
+        // width=device-width, and wide viewport + overview mode make the
+        // WebView fit that layout to the display instead of a fixed width.
         webView.getSettings().setLoadWithOverviewMode(true);
         webView.getSettings().setUseWideViewPort(true);
+        webView.getSettings().setSupportZoom(false);
+        webView.getSettings().setBuiltInZoomControls(false);
+        webView.getSettings().setDisplayZoomControls(false);
+        webView.getSettings().setTextZoom(100);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setAllowContentAccess(true);
         webView.addJavascriptInterface(new ScratchBridge(), "ScratchAndroid");
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return serveAsset(request.getUrl());
             }
 
             @Override
@@ -105,7 +115,82 @@ public final class MainActivity extends Activity {
         webView.loadUrl(APP_ASSET_URL + "?androidApp=true");
     }
 
+    /**
+     * Serves the bundled editor (assets/www/...) for
+     * https://appassets.androidplatform.net/assets/www/... URLs, the same
+     * mapping androidx WebViewAssetLoader provided, without the dependency.
+     * Returns null for anything else so the WebView handles it normally.
+     */
+    private WebResourceResponse serveAsset(Uri uri) {
+        if (uri == null || !"appassets.androidplatform.net".equals(uri.getHost())) {
+            return null;
+        }
+        String path = uri.getPath();
+        if (path == null || !path.startsWith("/assets/")) {
+            return null;
+        }
+        String assetPath = path.substring("/assets/".length());
+        if (assetPath.isEmpty() || assetPath.contains("..") || assetPath.startsWith("/")) {
+            return notFound();
+        }
+        try {
+            InputStream input = getAssets().open(assetPath);
+            String mimeType = mimeTypeFor(assetPath);
+            String encoding = isTextMimeType(mimeType) ? "UTF-8" : null;
+            return new WebResourceResponse(mimeType, encoding, input);
+        } catch (IOException error) {
+            return notFound();
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        return new WebResourceResponse(
+                "text/plain", "UTF-8", 404, "Not Found",
+                Collections.emptyMap(),
+                new ByteArrayInputStream("Not Found".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static String mimeTypeFor(String assetPath) {
+        String name = assetPath.toLowerCase(Locale.US);
+        if (name.endsWith(".html") || name.endsWith(".htm")) return "text/html";
+        if (name.endsWith(".js") || name.endsWith(".mjs")) return "text/javascript";
+        if (name.endsWith(".css")) return "text/css";
+        if (name.endsWith(".json")) return "application/json";
+        if (name.endsWith(".svg")) return "image/svg+xml";
+        if (name.endsWith(".png")) return "image/png";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name.endsWith(".gif")) return "image/gif";
+        if (name.endsWith(".ico") || name.endsWith(".cur")) return "image/x-icon";
+        if (name.endsWith(".webp")) return "image/webp";
+        if (name.endsWith(".mp3")) return "audio/mpeg";
+        if (name.endsWith(".ogg")) return "audio/ogg";
+        if (name.endsWith(".wav")) return "audio/wav";
+        if (name.endsWith(".mp4")) return "video/mp4";
+        if (name.endsWith(".webm")) return "video/webm";
+        if (name.endsWith(".woff2")) return "font/woff2";
+        if (name.endsWith(".woff")) return "font/woff";
+        if (name.endsWith(".ttf")) return "font/ttf";
+        if (name.endsWith(".otf")) return "font/otf";
+        if (name.endsWith(".wasm")) return "application/wasm";
+        if (name.endsWith(".txt") || name.endsWith(".hex")) return "text/plain";
+        if (name.endsWith(".xml")) return "application/xml";
+        return "application/octet-stream";
+    }
+
+    private static boolean isTextMimeType(String mimeType) {
+        return mimeType.startsWith("text/")
+                || "application/json".equals(mimeType)
+                || "application/xml".equals(mimeType)
+                || "image/svg+xml".equals(mimeType);
+    }
+
     private void applyImmersiveFullscreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

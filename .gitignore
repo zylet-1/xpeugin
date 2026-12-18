@@ -31,3 +31,13 @@ android/.gradle
 
 # for act
 .secrets
+
+# Android APK (manual build)
+/dist-apps
+android/build-apk
+
+# Desktop app build outputs
+desktop/www
+desktop/node_modules
+desktop/flatpak/build-dir
+desktop/icon.png

@@ -1,0 +1,123 @@
+{
+  "author": "zylet-1",
+  "build": {
+    "appId": "io.github.zylet1.xpeugin",
+    "asar": true,
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "directories": {
+      "output": "../dist-apps"
+    },
+    "electronVersion": "33.4.11",
+    "files": [
+      "main.js",
+      "icon.png",
+      "www/**/*",
+      "package.json"
+    ],
+    "flatpak": {
+      "artifactName": "xpeugin-${version}-${arch}.${ext}",
+      "base": "org.electronjs.Electron2.BaseApp",
+      "baseVersion": "24.08",
+      "finishArgs": [
+        "--share=ipc",
+        "--socket=fallback-x11",
+        "--socket=wayland",
+        "--device=dri",
+        "--socket=pulseaudio",
+        "--share=network",
+        "--filesystem=home",
+        "--talk-name=org.freedesktop.Notifications"
+      ],
+      "runtime": "org.freedesktop.Platform",
+      "runtimeVersion": "24.08",
+      "sdk": "org.freedesktop.Sdk"
+    },
+    "linux": {
+      "artifactName": "xpeugin-${version}-${arch}.${ext}",
+      "category": "Education",
+      "description": "xpeugin is a Scratch/TurboWarp-based block programming editor. This desktop version bundles the whole editor and runs fully offline - create projects, use extensions, and save your work as .sb3, HTML or an Electron project.",
+      "icon": "icon.png",
+      "synopsis": "Block programming editor (Scratch/TurboWarp based), fully offline",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "deb"
+        }
+      ],
+      "maintainer": "zylet-1 (https://github.com/zylet-1)"
+    },
+    "mac": {
+      "artifactName": "xpeugin-${version}-mac-${arch}.${ext}",
+      "category": "public.app-category.education",
+      "gatekeeperAssess": false,
+      "hardenedRuntime": false,
+      "icon": "icon.png",
+      "identity": null,
+      "target": [
+        {
+          "arch": [
+            "x64",
+            "arm64"
+          ],
+          "target": "zip"
+        }
+      ]
+    },
+    "productName": "xpeugin",
+    "win": {
+      "artifactName": "xpeugin-${version}-windows-${arch}.${ext}",
+      "icon": "icon.png",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    },
+    "compression": "maximum"
+  },
+  "description": "xpeugin - a Scratch/TurboWarp-based block programming editor that runs fully offline as a desktop app",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "homepage": "https://zylet-1.github.io/xpeugin/",
+  "license": "AGPL-3.0-only",
+  "main": "main.js",
+  "name": "xpeugin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zylet-1/xpeugin.git"
+  },
+  "scripts": {
+    "dist:flatpak": "electron-builder --linux flatpak --x64",
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
+    "dist:mac": "electron-builder --mac zip --x64 --arm64",
+    "dist:win": "electron-builder --win portable --x64",
+    "start": "electron ."
+  },
+  "version": "1.0.0"
+}

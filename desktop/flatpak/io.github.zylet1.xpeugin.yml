@@ -1,0 +1,57 @@
+# Flatpak manifest for xpeugin.
+#
+# This packages the prebuilt Electron app produced by electron-builder
+# (the `linux-unpacked` directory). Build it first, from the desktop/ folder:
+#
+#   npx electron-builder --linux dir --x64
+#
+# Then build and install the Flatpak (see README.md in this folder):
+#
+#   flatpak-builder --user --install --force-clean build-dir \
+#       io.github.zylet1.xpeugin.yml
+#
+# Alternatively, `npm run dist:flatpak` in desktop/ produces a single-file
+# .flatpak bundle directly via electron-builder.
+app-id: io.github.zylet1.xpeugin
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: xpeugin
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: xpeugin
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/xpeugin /app/bin
+      - cp -r . /app/lib/xpeugin/
+      # zypak (from Electron2.BaseApp) lets the Chromium sandbox work
+      # inside Flatpak.
+      - |
+        cat > /app/bin/xpeugin <<'EOF'
+        #!/bin/sh
+        exec zypak-wrapper /app/lib/xpeugin/xpeugin "$@"
+        EOF
+      - chmod +x /app/bin/xpeugin
+      - install -Dm644 io.github.zylet1.xpeugin.desktop /app/share/applications/io.github.zylet1.xpeugin.desktop
+      - install -Dm644 io.github.zylet1.xpeugin.metainfo.xml /app/share/metainfo/io.github.zylet1.xpeugin.metainfo.xml
+      - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/io.github.zylet1.xpeugin.png
+    sources:
+      - type: dir
+        path: ../../dist-apps/linux-unpacked
+      - type: file
+        path: io.github.zylet1.xpeugin.desktop
+      - type: file
+        path: io.github.zylet1.xpeugin.metainfo.xml
+      - type: file
+        path: ../icon.png

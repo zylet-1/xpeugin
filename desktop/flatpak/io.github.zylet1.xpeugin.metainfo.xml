@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.zylet1.xpeugin</id>
+  <name>xpeugin</name>
+  <summary>Block programming editor (Scratch/TurboWarp based), fully offline</summary>
+  <description>
+    <p>
+      xpeugin is a Scratch/TurboWarp-based block programming editor. This
+      desktop version bundles the whole editor and runs fully offline —
+      create projects, use extensions, and save your work as .sb3, HTML or
+      an Electron project.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.zylet1.xpeugin.desktop</launchable>
+  <url type="homepage">https://zylet-1.github.io/xpeugin/</url>
+  <url type="bugtracker">https://github.com/zylet-1/xpeugin/issues</url>
+  <developer_name>zylet-1</developer_name>
+  <project_license>AGPL-3.0-only</project_license>
+  <categories>
+    <category>Education</category>
+    <category>Development</category>
+  </categories>
+  <releases>
+    <release version="1.0.0" date="2026-12-18"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=xpeugin
+Comment=Block programming editor (Scratch/TurboWarp based), fully offline
+Exec=xpeugin %U
+Terminal=false
+Type=Application
+Icon=io.github.zylet1.xpeugin
+Categories=Education;Development;
+StartupWMClass=xpeugin
