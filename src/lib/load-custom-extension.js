@@ -1,6 +1,7 @@
 import {ArgumentType, BlockType} from 'scratch-vm';
 import extensionLibraryContent from './libraries/extensions/index.jsx';
 import Cast from './turbowarp-cast';
+import normalizeExtensionURL from './normalize-extension-url';
 
 const loadedExtensionsByURL = new Map();
 const localModuleUrls = [];
@@ -62,14 +63,6 @@ const ensureRendererOverlaySupport = vm => {
         if (container) container.remove();
         containersByElement.delete(element);
     };
-};
-
-const normalizeExtensionURL = url => {
-    const trimmed = String(url || '').trim();
-    // Accept bare domains typed into the Extension Loader prompt.
-    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//') ?
-        trimmed : `https://${trimmed}`;
-    return new URL(withScheme, window.location.href).href;
 };
 
 const getExtensionPath = url => {
