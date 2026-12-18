@@ -1,0 +1,135 @@
+name: Build and publish xpeugin apps
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/build-apps.yml'
+      - 'desktop/**'
+      - 'android/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apps
+  cancel-in-progress: false
+
+jobs:
+  build-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install editor dependencies
+        run: npm ci
+
+      - name: Build editor
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Generate app icon from logo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+          rsvg-convert -w 512 -h 512 src/components/menu-bar/xpeugin-logo.svg -o desktop/icon.png
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp desktop/icon.png android/app/src/main/res/drawable-nodpi/ic_launcher.png
+          rm -f android/app/src/main/res/drawable/ic_launcher.xml
+
+      - name: Stage editor into desktop app
+        run: |
+          rm -rf desktop/www && mkdir -p desktop/www
+          cp build/index.html build/gui.js desktop/www/
+          cp -r build/chunks build/static desktop/www/
+          find desktop/www -name '*.map' -delete
+          mkdir -p dist-apps
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Linux AppImage and .deb
+        working-directory: desktop
+        run: npx electron-builder --linux AppImage deb --x64
+
+      - name: Build Windows portable .exe
+        working-directory: desktop
+        run: npx electron-builder --win portable --x64
+
+      - name: Build macOS zips (Intel + Apple Silicon)
+        working-directory: desktop
+        run: npx electron-builder --mac zip --x64 --arm64
+
+      - name: Build Flatpak bundle
+        continue-on-error: true
+        working-directory: desktop
+        run: |
+          sudo apt-get install -y -qq flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
+          npx electron-builder --linux flatpak --x64
+
+      - name: Package Flatpak manifest (fallback)
+        run: |
+          cd desktop/flatpak
+          zip -r ../../dist-apps/xpeugin-1.0.0-flatpak-manifest.zip \
+            io.github.zylet1.xpeugin.yml \
+            io.github.zylet1.xpeugin.desktop \
+            io.github.zylet1.xpeugin.metainfo.xml \
+            README.md
+
+      - name: Build Android APK
+        run: bash android/build-apk.sh
+
+      - name: List built apps
+        run: ls -lh dist-apps/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/release-notes.md <<'EOF'
+          # xpeugin 1.0.0 apps
+
+          Desktop and Android builds of the xpeugin Scratch editor. The editor is bundled offline in every app.
+
+          ## Downloads
+
+          - **Windows**: `xpeugin-1.0.0-windows-x64.exe` (portable, unsigned - SmartScreen: More info, Run anyway)
+          - **Linux AppImage**: `xpeugin-1.0.0-x86_64.AppImage` (`chmod +x`, then run)
+          - **Linux .deb**: `xpeugin-1.0.0-amd64.deb` (`sudo apt install ./xpeugin-1.0.0-amd64.deb`)
+          - **Flatpak**: `xpeugin-1.0.0-x86_64.flatpak` if present, otherwise `xpeugin-1.0.0-flatpak-manifest.zip` (manifest + instructions)
+          - **macOS Intel**: `xpeugin-1.0.0-mac-x64.zip`, **macOS Apple Silicon**: `xpeugin-1.0.0-mac-arm64.zip` (unsigned - right-click the app, Open, to pass Gatekeeper)
+          - **Android**: `xpeugin-1.0.0-android.apk` (fullscreen landscape, debug-signed; allow installs from your browser/files app)
+
+          Web editor: https://zylet-1.github.io/xpeugin/
+          EOF
+          if gh release view v1.0.0-apps >/dev/null 2>&1; then
+            gh release upload v1.0.0-apps dist-apps/xpeugin-1.0.0-* --clobber
+          else
+            gh release create v1.0.0-apps dist-apps/xpeugin-1.0.0-* \
+              --title "xpeugin 1.0.0 apps" \
+              --notes-file /tmp/release-notes.md
+          fi
+          gh release view v1.0.0-apps --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size)")'
