@@ -216,6 +216,10 @@ function buildMenu () {
                     }
                 },
                 {
+                    label: 'Scratch',
+                    click: () => shell.openExternal('https://scratch.mit.edu/')
+                },
+                {
                     label: 'xpeugin on GitHub',
                     click: () => shell.openExternal('https://github.com/zylet-1/xpeugin')
                 }

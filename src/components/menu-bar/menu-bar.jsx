@@ -191,6 +191,7 @@ class MenuBar extends React.Component {
             'handleRestoreOption',
             'getSaveToComputerHandler',
             'handlePackageWithTurboWarp',
+            'handleClickScratch',
             'handleSaveAsHtml',
             'handleSaveAsElectron',
             'restoreOptionMessage'
@@ -331,6 +332,20 @@ class MenuBar extends React.Component {
                 // eslint-disable-next-line no-console
                 console.error('Could not prepare the project for packaging', error);
             });
+    }
+    handleClickScratch () {
+        // Built-in Scratch link, present in the web editor and in every
+        // app (Windows, Linux, macOS, Android) since they all bundle this
+        // editor. It opens scratch.mit.edu outside the app so the current
+        // project stays open: the Android bridge hands it to the system
+        // browser, Electron intercepts window.open, and the web editor
+        // opens a new tab.
+        const url = 'https://scratch.mit.edu/';
+        if (window.ScratchAndroid && typeof window.ScratchAndroid.openExternal === 'function') {
+            window.ScratchAndroid.openExternal(url);
+        } else {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
     }
     handleSaveAsHtml () {
         this.props.onRequestCloseFile();
@@ -660,6 +675,17 @@ class MenuBar extends React.Component {
                                 </MenuSection>
                             </MenuBarMenu>
 
+                        </div>
+                        <div
+                            aria-label="Scratch"
+                            className={classNames(styles.menuBarItem, styles.hoverable, 'scratch-link')}
+                            role="link"
+                            title="Open scratch.mit.edu"
+                            onClick={this.handleClickScratch}
+                        >
+                            <span className={styles.collapsibleLabel}>
+                                {'Scratch ↗'}
+                            </span>
                         </div>
                         {this.props.isTotallyNormal && (
                             <div

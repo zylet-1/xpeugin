@@ -339,6 +339,20 @@ public final class MainActivity extends Activity {
 
     private final class ScratchBridge {
         @JavascriptInterface
+        public void openExternal(String url) {
+            // Built-in Scratch link in the editor menu bar: hand https
+            // links (scratch.mit.edu) to the system browser so the
+            // editor and the current project stay open in the app.
+            if (url == null) {
+                return;
+            }
+            Uri uri = Uri.parse(url);
+            if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
+                runOnUiThread(() -> MainActivity.this.openExternal(uri));
+            }
+        }
+
+        @JavascriptInterface
         public void saveFile(String filename, String mimeType, String base64Data) {
             MainActivity.this.saveFile(filename, mimeType, base64Data, false);
         }
