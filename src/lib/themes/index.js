@@ -10,6 +10,10 @@ import {
     extensions as highContrastExtensions
 } from './high-contrast';
 import {blockColors as defaultColors} from './default';
+import {
+    blockColors as turboWarpBlockColors,
+    extensions as turboWarpExtensions
+} from './turbowarp';
 
 import defaultIcon from './default/icon.svg';
 import highContrastIcon from './high-contrast/icon.svg';
@@ -17,6 +21,7 @@ import highContrastIcon from './high-contrast/icon.svg';
 const DEFAULT_THEME = 'default';
 const HIGH_CONTRAST_THEME = 'high-contrast';
 const DARK_THEME = 'dark';
+const TURBOWARP_THEME = 'turbowarp';
 
 const mergeWithDefaults = colors => defaultsDeep({}, colors, defaultColors);
 
@@ -30,6 +35,11 @@ const messages = defineMessages({
         id: 'gui.theme.dark',
         defaultMessage: 'Dark',
         description: 'label for dark mode theme'
+    },
+    [TURBOWARP_THEME]: {
+        id: 'gui.theme.turboWarp',
+        defaultMessage: 'TurboWarp',
+        description: 'label for TurboWarp-style block theme'
     },
     [HIGH_CONTRAST_THEME]: {
         id: 'gui.theme.highContrast',
@@ -51,6 +61,12 @@ const themeMap = {
         colors: mergeWithDefaults(darkModeBlockColors),
         extensions: darkModeExtensions,
         label: messages[DARK_THEME]
+    },
+    [TURBOWARP_THEME]: {
+        blocksMediaFolder: 'blocks-media/default',
+        colors: mergeWithDefaults(turboWarpBlockColors),
+        extensions: turboWarpExtensions,
+        label: messages[TURBOWARP_THEME]
     },
     [HIGH_CONTRAST_THEME]: {
         blocksMediaFolder: 'blocks-media/high-contrast',
@@ -74,6 +90,7 @@ const getColorsForTheme = theme => {
 export {
     DEFAULT_THEME,
     DARK_THEME,
+    TURBOWARP_THEME,
     HIGH_CONTRAST_THEME,
     defaultColors,
     getColorsForTheme,

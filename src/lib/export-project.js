@@ -12,7 +12,7 @@ const escapeHtml = text => String(text)
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-export const sanitizeFilename = (title, fallback = 'xpeugin-project') => {
+export const sanitizeFilename = (title, fallback = 'xpenguin-project') => {
     const cleaned = String(title || '')
         .replace(/[\\/:*?"<>|]/g, ' ')
         .replace(/\s+/g, ' ')
@@ -41,7 +41,7 @@ export const blobToBase64 = blob => new Promise((resolve, reject) => {
 // opened. Projects that use unsandboxed TurboWarp custom extensions may not
 // run in this player; use the TurboWarp Packager for those.
 export const buildStandaloneHtml = (title, projectBase64) => {
-    const safeTitle = escapeHtml(sanitizeFilename(title, 'xpeugin project'));
+    const safeTitle = escapeHtml(sanitizeFilename(title, 'XPenguin project'));
     // Split the base64 payload so no single line becomes enormous.
     const chunks = String(projectBase64).match(/.{1,100000}/g) || [''];
     const projectData = chunks.map(chunk => `'${chunk}'`).join(' +\n        ');
@@ -243,14 +243,14 @@ export const buildElectronTemplateZip = (title, projectBase64) => {
     const packageName = name.toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '') ||
-        'xpeugin-project';
+        'xpenguin-project';
     const html = buildStandaloneHtml(title, projectBase64);
     const packageJson = JSON.stringify({
         name: packageName,
         version: '1.0.0',
-        description: `${name} - exported from xpeugin`,
+        description: `${name} - exported from XPenguin`,
         main: 'main.js',
-        author: 'xpeugin',
+        author: 'XPenguin',
         license: 'MIT',
         scripts: {
             start: 'electron .',
@@ -285,7 +285,7 @@ app.on('window-all-closed', () => app.quit());
 `;
     const readme = `# ${name} (Electron)
 
-Exported from xpeugin. A browser cannot compile a Windows .exe by itself,
+Exported from XPenguin. A browser cannot compile a Windows .exe by itself,
 so this folder is a ready-to-build Electron app containing your project.
 
 ## Build the .exe

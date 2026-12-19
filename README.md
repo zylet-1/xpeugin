@@ -1,12 +1,12 @@
-![xpeugin 1.0.0](docs/banner.png)
+![XPenguin 1.0.0](docs/banner.png)
 
-# xpeugin
+# XPenguin
 
-**xpeugin** is a Scratch editor mod (renamed from the old **xturbo** project)
+**XPenguin** is a Scratch editor mod (renamed from the old **xturbo** project)
 with TurboWarp and Xcratch custom extension support and extra export options.
 It is based on [scratch-gui](https://github.com/scratchfoundation/scratch-gui)
 and the [Xcratch](https://github.com/xcratch) VM fork. Scratch is a project of
-the Scratch Foundation; xpeugin is not affiliated with Scratch, TurboWarp, or
+the Scratch Foundation; XPenguin is not affiliated with Scratch, TurboWarp, or
 PenguinMod.
 
 Live editor (once GitHub Pages is enabled for this repository):
@@ -44,6 +44,17 @@ Live editor (once GitHub Pages is enabled for this repository):
   opens the [TurboWarp Packager](https://packager.turbowarp.org/). Use this
   for projects that use unsandboxed TurboWarp custom extensions, which may not
   run in the HTML/Electron player above.
+
+- **Performance**: projects run at **60 FPS** by default
+  (**Edit > 60 FPS** toggles 60/30 FPS), plus Scratch Turbo Mode
+  (**Edit > Turn on Turbo Mode**). The TurboWarp compiler itself lives
+  inside TurboWarp's VM fork; XPenguin currently uses the Xcratch VM, so
+  compiled execution is not included yet - use **Package project with
+  TurboWarp** for compiled standalone builds.
+
+- **TurboWarp block theme**: **Settings > Theme > TurboWarp** gives blocks
+  a dark TurboWarp-style look. A built-in **Scratch** link in the menu bar
+  opens <https://scratch.mit.edu/> in every app.
 
 ## Android tablet app
 

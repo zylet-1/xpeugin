@@ -1,4 +1,4 @@
-// xpeugin desktop app (Electron).
+// XPenguin desktop app (Electron).
 // Serves the bundled editor (www/) from a local HTTP server on 127.0.0.1
 // with a random free port, so the editor works fully offline exactly like
 // the web version (relative asset paths, extension loading, downloads).
@@ -126,7 +126,7 @@ function createWindow () {
         show: false,
         autoHideMenuBar: true,
         backgroundColor: '#855cd6',
-        title: 'xpeugin',
+        title: 'XPenguin',
         icon: path.join(__dirname, 'icon.png'),
         webPreferences: {
             nodeIntegration: false,
@@ -203,12 +203,12 @@ function buildMenu () {
             label: 'Help',
             submenu: [
                 {
-                    label: 'About xpeugin',
+                    label: 'About XPenguin',
                     click: () => {
                         dialog.showMessageBox(mainWindow, {
                             type: 'info',
-                            title: 'About xpeugin',
-                            message: `xpeugin ${app.getVersion()}`,
+                            title: 'About XPenguin',
+                            message: `XPenguin ${app.getVersion()}`,
                             detail: 'A Scratch/TurboWarp-based block programming editor ' +
                                 'that runs fully offline as a desktop app.\n\n' +
                                 'Online version: https://zylet-1.github.io/xpeugin/'
@@ -220,7 +220,7 @@ function buildMenu () {
                     click: () => shell.openExternal('https://scratch.mit.edu/')
                 },
                 {
-                    label: 'xpeugin on GitHub',
+                    label: 'XPenguin on GitHub',
                     click: () => shell.openExternal('https://github.com/zylet-1/xpeugin')
                 }
             ]
@@ -250,7 +250,7 @@ if (!gotLock) {
             if (BrowserWindow.getAllWindows().length === 0) createWindow();
         });
     }).catch(err => {
-        dialog.showErrorBox('xpeugin failed to start', String(err && err.stack || err));
+        dialog.showErrorBox('XPenguin failed to start', String(err && err.stack || err));
         app.quit();
     });
 

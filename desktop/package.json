@@ -47,7 +47,7 @@
     "linux": {
       "artifactName": "xpeugin-${version}-${arch}.${ext}",
       "category": "Education",
-      "description": "xpeugin is a Scratch/TurboWarp-based block programming editor. This desktop version bundles the whole editor and runs fully offline - create projects, use extensions, and save your work as .sb3, HTML or an Electron project.",
+      "description": "XPenguin is a Scratch/TurboWarp-based block programming editor. This desktop version bundles the whole editor and runs fully offline - create projects, use extensions, and save your work as .sb3, HTML or an Electron project.",
       "icon": "icon.png",
       "synopsis": "Block programming editor (Scratch/TurboWarp based), fully offline",
       "target": [
@@ -83,7 +83,7 @@
         }
       ]
     },
-    "productName": "xpeugin",
+    "productName": "XPenguin",
     "win": {
       "artifactName": "xpeugin-${version}-windows-${arch}.${ext}",
       "icon": "icon.png",
@@ -99,7 +99,7 @@
     },
     "compression": "maximum"
   },
-  "description": "xpeugin - a Scratch/TurboWarp-based block programming editor that runs fully offline as a desktop app",
+  "description": "XPenguin - a Scratch/TurboWarp-based block programming editor that runs fully offline as a desktop app",
   "devDependencies": {
     "electron": "33.4.11",
     "electron-builder": "25.1.8"

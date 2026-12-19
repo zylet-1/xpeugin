@@ -192,6 +192,7 @@ class MenuBar extends React.Component {
             'getSaveToComputerHandler',
             'handlePackageWithTurboWarp',
             'handleClickScratch',
+            'handleToggle60Fps',
             'handleSaveAsHtml',
             'handleSaveAsElectron',
             'restoreOptionMessage'
@@ -347,9 +348,19 @@ class MenuBar extends React.Component {
             window.open(url, '_blank', 'noopener,noreferrer');
         }
     }
+    handleToggle60Fps () {
+        // 60 FPS is the VM default (compatibility mode off = 30 FPS).
+        // Toggling restarts the stepping interval at the new rate.
+        const vm = this.props.vm;
+        const enable60 = vm.runtime.compatibilityMode;
+        vm.setCompatibilityMode(!enable60);
+        vm.runtime.quit();
+        vm.runtime.start();
+        this.forceUpdate();
+    }
     handleSaveAsHtml () {
         this.props.onRequestCloseFile();
-        const title = this.props.projectTitle || 'xpeugin project';
+        const title = this.props.projectTitle || 'XPenguin project';
         this.props.vm.saveProjectSb3()
             .then(content => blobToBase64(content))
             .then(base64 => {
@@ -364,7 +375,7 @@ class MenuBar extends React.Component {
     }
     handleSaveAsElectron () {
         this.props.onRequestCloseFile();
-        const title = this.props.projectTitle || 'xpeugin project';
+        const title = this.props.projectTitle || 'XPenguin project';
         this.props.vm.saveProjectSb3()
             .then(content => blobToBase64(content))
             .then(base64 => {
@@ -514,7 +525,7 @@ class MenuBar extends React.Component {
                         <div className={classNames(styles.menuBarItem)}>
                             <img
                                 id="logo_img"
-                                alt="xpeugin"
+                                alt="XPenguin"
                                 className={classNames(styles.scratchLogo, {
                                     [styles.clickable]: typeof this.props.onClickLogo !== 'undefined'
                                 })}
@@ -672,6 +683,12 @@ class MenuBar extends React.Component {
                                             )}
                                         </MenuItem>
                                     )}</TurboMode>
+                                </MenuSection>
+                                <MenuSection>
+                                    <MenuItem onClick={this.handleToggle60Fps}>
+                                        {this.props.vm.runtime.compatibilityMode ?
+                                            '60 FPS: Off (30 FPS)' : '60 FPS: On'}
+                                    </MenuItem>
                                 </MenuSection>
                             </MenuBarMenu>
 
