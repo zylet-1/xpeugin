@@ -68,17 +68,21 @@ jobs:
         working-directory: desktop
         run: npm install --no-audit --no-fund
 
+      # --publish never is required on every electron-builder call: in CI it
+      # otherwise defaults to publishing to a draft GitHub release and fails
+      # with "GitHub Personal Access Token is not set" (no GH_TOKEN in these
+      # steps). The release is published by the final step instead.
       - name: Build Linux AppImage and .deb
         working-directory: desktop
-        run: npx electron-builder --linux AppImage deb --x64
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
 
       - name: Build Windows portable .exe
         working-directory: desktop
-        run: npx electron-builder --win portable --x64
+        run: npx electron-builder --win portable --x64 --publish never
 
       - name: Build macOS zips (Intel + Apple Silicon)
         working-directory: desktop
-        run: npx electron-builder --mac zip --x64 --arm64
+        run: npx electron-builder --mac zip --x64 --arm64 --publish never
 
       - name: Build Flatpak bundle
         continue-on-error: true
@@ -87,7 +91,7 @@ jobs:
           sudo apt-get install -y -qq flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
-          npx electron-builder --linux flatpak --x64
+          npx electron-builder --linux flatpak --x64 --publish never
 
       - name: Package Flatpak manifest (fallback)
         run: |
@@ -98,11 +102,26 @@ jobs:
             io.github.zylet1.xpeugin.metainfo.xml \
             README.md
 
+      # android/build-apk.sh assumes build-tools 34.x and the android-34
+      # platform are already installed; install them if the runner image
+      # does not ship them.
+      - name: Ensure Android SDK 34
+        run: |
+          if [ ! -f "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" ] \
+             || ! ls -d "$ANDROID_SDK_ROOT"/build-tools/34.* >/dev/null 2>&1; then
+            yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-34" "build-tools;34.0.0"
+          fi
+
       - name: Build Android APK
         run: bash android/build-apk.sh
 
       - name: List built apps
-        run: ls -lh dist-apps/
+        run: |
+          # apksigner leaves a .idsig sidecar next to the APK; it matches
+          # the release glob below but is not a download.
+          rm -f dist-apps/*.idsig
+          ls -lh dist-apps/
 
       - name: Publish GitHub Release
         env:
