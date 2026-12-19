@@ -1,3 +1,5 @@
+![xpeugin 1.0.0](docs/banner.png)
+
 # xpeugin
 
 **xpeugin** is a Scratch editor mod (renamed from the old **xturbo** project)
