@@ -1,3 +1,5 @@
+const defaultsDeep = require('lodash.defaultsdeep');
+const fs = require('fs');
 const path = require('path');
 const webpack = require('webpack');
 
@@ -5,209 +7,282 @@ const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
-const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
+// PostCss
+const autoprefixer = require('autoprefixer');
+const postcssVars = require('postcss-simple-vars');
+const postcssImport = require('postcss-import');
 
-// const STATIC_PATH = process.env.STATIC_PATH || '/static';
+const {APP_NAME} = require('./src/lib/brand');
 
-const commonHtmlWebpackPluginOptions = {
-    // Google Tag Manager ID
-    // Looks like 'GTM-XXXXXXX'
-    gtm_id: process.env.GTM_ID || '',
-
-    // Google Tag Manager env & auth info for alterative GTM environments
-    // Looks like '&gtm_auth=0123456789abcdefghijklm&gtm_preview=env-00&gtm_cookies_win=x'
-    // Taken from the middle of: GTM -> Admin -> Environments -> (environment) -> Get Snippet
-    // Blank for production
-    gtm_env_auth: process.env.GTM_ENV_AUTH || ''
-};
-
-const baseConfig = new ScratchWebpackConfigBuilder(
-    {
-        rootPath: path.resolve(__dirname),
-        enableReact: true,
-        shouldSplitChunks: false,
-        publicPath: 'auto'
-    })
-    .setTarget('browserslist')
-    .merge({
-        output: {
-            assetModuleFilename: 'static/assets/[name].[hash][ext][query]',
-            library: {
-                name: 'GUI',
-                type: 'umd2'
-            }
-        },
-        resolve: {
-            alias: {
-                // Deep imports for the TurboWarp vm.exports compatibility shim;
-                // scratch-vm's package exports only expose the entry point.
-                'scratch-vm/src/engine/thread$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/thread.js'),
-                'scratch-vm/src/engine/execute$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/execute.js'),
-                'scratch-vm/src/sprites/rendered-target$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/sprites/rendered-target.js'),
-                'scratch-vm/src/sprites/sprite$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/sprites/sprite.js'),
-                'scratch-vm/src/engine/variable$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/variable.js'),
-                // Core block packages, exposed as runtime.ext_scratch3_*
-                // for TurboWarp extensions (see load-custom-extension.js).
-                'scratch-vm/src/blocks/scratch3_control$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_control.js'),
-                'scratch-vm/src/blocks/scratch3_data$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_data.js'),
-                'scratch-vm/src/blocks/scratch3_event$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_event.js'),
-                'scratch-vm/src/blocks/scratch3_looks$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_looks.js'),
-                'scratch-vm/src/blocks/scratch3_motion$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_motion.js'),
-                'scratch-vm/src/blocks/scratch3_operators$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_operators.js'),
-                'scratch-vm/src/blocks/scratch3_procedures$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_procedures.js'),
-                'scratch-vm/src/blocks/scratch3_sensing$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_sensing.js'),
-                'scratch-vm/src/blocks/scratch3_sound$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_sound.js'),
-                'scratch-vm/src/extension-support/argument-type$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/extension-support/argument-type.js'),
-                'scratch-vm/src/extension-support/block-type$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/extension-support/block-type.js'),
-                'scratch-vm/src/util/timer$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/util/timer.js')
-            },
-            fallback: {
-                Buffer: require.resolve('buffer/'),
-                stream: require.resolve('stream-browserify')
-            }
-        }
-    })
-    .addModuleRule({
-        test: /\.(svg|png|wav|mp3|gif|jpg|woff2?|ttf)$/,
-        resourceQuery: /^$/, // reject any query string
-        type: 'asset' // let webpack decide on the best type of asset
-    })
-    .addPlugin(new webpack.DefinePlugin({
-        'process.env.DEBUG': Boolean(process.env.DEBUG),
-        'process.env.GA_ID': `"${process.env.GA_ID || 'UA-000000-01'}"`,
-        'process.env.GTM_ENV_AUTH': `"${process.env.GTM_ENV_AUTH || ''}"`,
-        'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null
-    }))
-    .addPlugin(new CopyWebpackPlugin({
-        patterns: [
-            {
-                from: 'node_modules/scratch-blocks/media',
-                to: 'static/blocks-media/default'
-            },
-            {
-                from: 'node_modules/scratch-blocks/media',
-                to: 'static/blocks-media/high-contrast'
-            },
-            {
-                // overwrite some of the default block media with high-contrast versions
-                // this entry must come after copying scratch-blocks/media into the high-contrast directory
-                from: 'src/lib/themes/high-contrast/blocks-media',
-                to: 'static/blocks-media/high-contrast',
-                force: true
-            },
-            {
-                context: 'node_modules/scratch-vm/dist/web',
-                from: 'extension-worker.{js,js.map}',
-                noErrorOnMissing: true
-            }
-        ]
-    }));
-
-if (!process.env.CI) {
-    baseConfig.addPlugin(new webpack.ProgressPlugin());
+const root = process.env.ROOT || '';
+if (root.length > 0 && !root.endsWith('/')) {
+    throw new Error('If ROOT is defined, it must have a trailing slash.');
 }
 
-// build the shipping library in `dist/`
-const distConfig = baseConfig.clone()
-    .merge({
-        entry: {
-            'scratch-gui': path.join(__dirname, 'src/index.js')
+const htmlWebpackPluginCommon = {
+    root: root,
+    meta: JSON.parse(process.env.EXTRA_META || '{}'),
+    APP_NAME
+};
+
+// When this changes, the path for all JS files will change, bypassing any HTTP caches
+const CACHE_EPOCH = 'pentapod';
+
+const base = {
+    mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
+    devtool: process.env.SOURCEMAP || (process.env.NODE_ENV === 'production' ? false : 'cheap-module-source-map'),
+    devServer: {
+        static: false,
+        host: '0.0.0.0',
+        allowedHosts: 'all',
+        client: {
+            overlay: false
         },
-        output: {
-            path: path.resolve(__dirname, 'dist')
+        compress: true,
+        port: process.env.PORT || 8601,
+        headers: {
+            // Enable SharedArrayBuffer
+            'Document-Isolation-Policy': 'isolate-and-credentialless'
+        },
+        // allows ROUTING_STYLE=wildcard to work properly
+        historyApiFallback: {
+            rewrites: [
+                {from: /^\/\d+\/?$/, to: '/index.html'},
+                {from: /^\/\d+\/fullscreen\/?$/, to: '/fullscreen.html'},
+                {from: /^\/\d+\/editor\/?$/, to: '/editor.html'},
+                {from: /^\/\d+\/embed\/?$/, to: '/embed.html'},
+                {from: /^\/addons\/?$/, to: '/addons.html'}
+            ]
         }
-    })
-    .addExternals(['react', 'react-dom'])
-    .addPlugin(
+    },
+    output: {
+        filename: (
+            process.env.NODE_ENV === 'production' ? `js/${CACHE_EPOCH}/[name].[contenthash].js` : 'js/[name].js'
+        ),
+        chunkFilename: (
+            process.env.NODE_ENV === 'production' ? `js/${CACHE_EPOCH}/[name].[contenthash].js` : 'js/[name].js'
+        ),
+        publicPath: root
+    },
+    performance: {
+        hints: false
+    },
+    ignoreWarnings: [
+        {
+            module: /react-virtualized/,
+            message: /bpfrpt_proptype_WindowScroller/
+        }
+    ],
+    resolve: {
+        symlinks: false,
+        alias: {
+            'text-encoding$': path.resolve(__dirname, 'src/lib/tw-text-encoder')
+        }
+    },
+    module: {
+        rules: [{
+            test: /\.jsx?$/,
+            loader: 'babel-loader',
+            include: [
+                path.resolve(__dirname, 'src'),
+                /node_modules[\\/]scratch-[^\\/]+[\\/]src/,
+                /node_modules[\\/](htmlparser2|domhandler|domutils|dom-serializer|entities)[\\/]/,
+                /node_modules[\\/]pify/,
+                /node_modules[\\/]@vernier[\\/]godirect/
+            ],
+            options: {
+                // Explicitly disable babelrc so we don't catch various config
+                // in much lower dependencies.
+                babelrc: false,
+                overrides: [{
+                    test: [
+                        path.resolve(__dirname, 'src'),
+                        /node_modules[\\/]scratch-paint[\\/]src/
+                    ],
+                    plugins: [
+                        ['formatjs', {
+                            onMsgExtracted: (filename, messages) => {
+                                if (messages.length === 0) return;
+                                const outputPath = path.join(
+                                    __dirname, 'translations/messages', path.relative(__dirname, filename)
+                                ).replace(/\.jsx?$/, '.json');
+                                fs.mkdirSync(path.dirname(outputPath), {recursive: true});
+                                fs.writeFileSync(outputPath, JSON.stringify(messages, null, 2));
+                            }
+                        }]
+                    ]
+                }],
+                presets: [
+                    '@babel/preset-env',
+                    ['@babel/preset-react', {runtime: 'classic'}]
+                ]
+            }
+        },
+        {
+            test: /\.css$/,
+            use: [{
+                loader: 'style-loader'
+            }, {
+                loader: 'css-loader',
+                options: {
+                    modules: {
+                        localIdentName: '[name]_[local]_[hash:base64:5]',
+                        namedExport: false,
+                        exportLocalsConvention: 'camelCase'
+                    },
+                    importLoaders: 1,
+                    sourceMap: false
+                }
+            }, {
+                loader: 'postcss-loader',
+                options: {
+                    postcssOptions: {
+                        plugins: [
+                            postcssImport,
+                            postcssVars,
+                            autoprefixer
+                        ]
+                    }
+                }
+            }]
+        }]
+    },
+    plugins: [
         new CopyWebpackPlugin({
             patterns: [
                 {
-                    from: 'src/lib/libraries/*.json',
-                    to: 'libraries',
-                    flatten: true
+                    from: 'node_modules/scratch-blocks/media',
+                    to: 'static/blocks-media/default'
+                },
+                {
+                    from: 'node_modules/scratch-blocks/media',
+                    to: 'static/blocks-media/high-contrast'
+                },
+                {
+                    from: 'src/lib/themes/blocks/high-contrast-media/blocks-media',
+                    to: 'static/blocks-media/high-contrast',
+                    force: true
                 }
             ]
         })
-    );
+    ]
+};
 
-// build the examples and debugging tools in `build/`
-const buildConfig = baseConfig.clone()
-    .enableDevServer(process.env.PORT || 8601)
-    .merge({
+if (!process.env.CI) {
+    base.plugins.push(new webpack.ProgressPlugin());
+}
+
+module.exports = [
+    // to run editor examples
+    defaultsDeep({}, base, {
         entry: {
-            gui: './src/playground/index.jsx',
-            blocksonly: './src/playground/blocks-only.jsx',
-            compatibilitytesting: './src/playground/compatibility-testing.jsx',
-            player: './src/playground/player.jsx'
+            'editor': './src/playground/editor.jsx',
+            'player': './src/playground/player.jsx',
+            'fullscreen': './src/playground/fullscreen.jsx',
+            'embed': './src/playground/embed.jsx',
+            'addon-settings': './src/playground/addon-settings.jsx',
+            'credits': './src/playground/credits/credits.jsx'
         },
         output: {
-            path: path.resolve(__dirname, 'build')
-        }
-    })
-    .addPlugin(new HtmlWebpackPlugin({
-        ...commonHtmlWebpackPluginOptions,
-        chunks: ['gui'],
-        template: 'src/playground/index.ejs',
-        title: 'XPenguin'
-    }))
-    .addPlugin(new HtmlWebpackPlugin({
-        ...commonHtmlWebpackPluginOptions,
-        chunks: ['blocksonly'],
-        filename: 'blocks-only.html',
-        template: 'src/playground/index.ejs',
-        title: 'XPenguin: Blocks Only Example'
-    }))
-    .addPlugin(new HtmlWebpackPlugin({
-        ...commonHtmlWebpackPluginOptions,
-        chunks: ['compatibilitytesting'],
-        filename: 'compatibility-testing.html',
-        template: 'src/playground/index.ejs',
-        title: 'XPenguin: Compatibility Testing'
-    }))
-    .addPlugin(new HtmlWebpackPlugin({
-        ...commonHtmlWebpackPluginOptions,
-        chunks: ['player'],
-        filename: 'player.html',
-        template: 'src/playground/index.ejs',
-        title: 'XPenguin: Player Example'
-    }))
-    .addPlugin(new CopyWebpackPlugin({
-        patterns: [
-            {
-                from: 'static',
-                to: 'static'
-            },
-            {
-                from: 'extensions/**',
-                to: 'static',
-                context: 'src/examples'
+            path: path.resolve(__dirname, 'build'),
+            clean: true
+        },
+        module: {
+            rules: base.module.rules.concat([
+                {
+                    resourceQuery: /raw/,
+                    type: 'asset/source'
+                },
+                {
+                    test: /\.(svg|png|wav|mp3|gif|jpg|woff2|hex)$/,
+                    type: 'asset',
+                    parser: {
+                        dataUrlCondition: {
+                            maxSize: 2048
+                        }
+                    },
+                    generator: {
+                        filename: 'static/assets/[contenthash][ext]'
+                    }
+                }
+            ])
+        },
+        optimization: {
+            splitChunks: {
+                chunks: 'all',
+                minChunks: 2,
+                minSize: 50000,
+                maxInitialRequests: 5
             }
-        ]
-    }));
-
-// Skip building `dist/` unless explicitly requested
-// It roughly doubles build time and isn't needed for `scratch-gui` development
-// If you need non-production `dist/` for local dev, such as for `scratch-www` work, you can run something like:
-// `BUILD_MODE=dist npm run build`
-const buildDist = process.env.NODE_ENV === 'production' || process.env.BUILD_MODE === 'dist';
-
-module.exports = buildDist ?
-    [buildConfig.get(), distConfig.get()] :
-    buildConfig.get();
+        },
+        plugins: base.plugins.concat([
+            new webpack.DefinePlugin({
+                'process.env.DEBUG': Boolean(process.env.DEBUG),
+                'process.env.ENABLE_SERVICE_WORKER': JSON.stringify(process.env.ENABLE_SERVICE_WORKER || ''),
+                'process.env.ROOT': JSON.stringify(root),
+                'process.env.ROUTING_STYLE': JSON.stringify(process.env.ROUTING_STYLE || 'filehash'),
+                'process.env.ENABLE_WINDCHIMES': JSON.stringify(process.env.ENABLE_WINDCHIMES || '')
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['editor'],
+                template: 'src/playground/index.ejs',
+                filename: 'editor.html',
+                title: `${APP_NAME} - Run Scratch projects faster`,
+                isEditor: true,
+                ...htmlWebpackPluginCommon
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['player'],
+                template: 'src/playground/index.ejs',
+                filename: 'index.html',
+                title: `${APP_NAME} - Run Scratch projects faster`,
+                ...htmlWebpackPluginCommon
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['fullscreen'],
+                template: 'src/playground/index.ejs',
+                filename: 'fullscreen.html',
+                title: `${APP_NAME} - Run Scratch projects faster`,
+                ...htmlWebpackPluginCommon
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['embed'],
+                template: 'src/playground/embed.ejs',
+                filename: 'embed.html',
+                title: `Embedded Project - ${APP_NAME}`,
+                ...htmlWebpackPluginCommon
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['addon-settings'],
+                template: 'src/playground/simple.ejs',
+                filename: 'addons.html',
+                title: `Addon Settings - ${APP_NAME}`,
+                ...htmlWebpackPluginCommon
+            }),
+            new HtmlWebpackPlugin({
+                chunks: ['credits'],
+                template: 'src/playground/simple.ejs',
+                filename: 'credits.html',
+                title: `${APP_NAME} Credits`,
+                ...htmlWebpackPluginCommon
+            }),
+            new CopyWebpackPlugin({
+                patterns: [
+                    {
+                        from: 'static',
+                        to: ''
+                    }
+                ]
+            }),
+            new CopyWebpackPlugin({
+                patterns: [
+                    {
+                        from: 'extensions/**',
+                        to: 'static',
+                        context: 'src/examples'
+                    }
+                ]
+            })
+        ])
+    })
+];
