@@ -23,7 +23,6 @@ import ProjectTitleInput from './project-title-input.jsx';
 import AuthorInfo from './author-info.jsx';
 import AccountNav from '../../containers/account-nav.jsx';
 import LoginDropdown from './login-dropdown.jsx';
-import SB3Downloader from '../../containers/sb3-downloader.jsx';
 import DeletionRestorer from '../../containers/deletion-restorer.jsx';
 import TurboMode from '../../containers/turbo-mode.jsx';
 import MenuBarHOC from '../../containers/menu-bar-hoc.jsx';
@@ -72,8 +71,14 @@ import {
     closeSettingsMenu
 } from '../../reducers/menus';
 
-import collectMetadata from '../../lib/collect-metadata';
 import downloadBlob from '../../lib/download-blob';
+import {
+    clearRecentProjects,
+    getRecentProject,
+    listRecentProjects,
+    rememberRecentProject
+} from '../../lib/recent-projects';
+import {setProjectTitle} from '../../reducers/project-title';
 import {blobToBase64, buildElectronTemplateZip, buildStandaloneHtml, sanitizeFilename} from '../../lib/export-project';
 
 import styles from './menu-bar.css';
@@ -179,6 +184,7 @@ AboutButton.propTypes = {
 class MenuBar extends React.Component {
     constructor (props) {
         super(props);
+        this.state = {recentProjects: []};
         bindAll(this, [
             'handleClickNew',
             'handleClickRemix',
@@ -189,20 +195,35 @@ class MenuBar extends React.Component {
             'handleSetMode',
             'handleKeyPress',
             'handleRestoreOption',
-            'getSaveToComputerHandler',
             'handlePackageWithTurboWarp',
             'handleClickScratch',
             'handleToggle60Fps',
             'handleSaveAsHtml',
             'handleSaveAsElectron',
+            'handleSaveProject',
+            'handleSaveProjectAs',
+            'handleOpenRecentProject',
+            'handleClearRecentProjects',
+            'refreshRecentProjects',
             'restoreOptionMessage'
         ]);
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
+        this.refreshRecentProjects();
+    }
+    componentDidUpdate (prevProps) {
+        if (this.props.fileMenuOpen && !prevProps.fileMenuOpen) {
+            this.refreshRecentProjects();
+        }
     }
     componentWillUnmount () {
         document.removeEventListener('keydown', this.handleKeyPress);
+    }
+    refreshRecentProjects () {
+        listRecentProjects().then(recentProjects => {
+            this.setState({recentProjects});
+        });
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -290,20 +311,104 @@ class MenuBar extends React.Component {
     }
     handleKeyPress (event) {
         const modifier = bowser.mac ? event.metaKey : event.ctrlKey;
-        if (modifier && event.key === 's') {
-            this.props.onClickSave();
+        if (!modifier) return;
+        const key = event.key.toLowerCase();
+        if (key === 's' && event.shiftKey) {
+            this.handleSaveProjectAs();
+            event.preventDefault();
+        } else if (key === 's') {
+            if (this.props.canSave) {
+                this.props.onClickSave();
+            } else {
+                this.handleSaveProject();
+            }
+            event.preventDefault();
+        } else if (key === 'o') {
+            this.props.onStartSelectingFileUpload();
             event.preventDefault();
         }
     }
-    getSaveToComputerHandler (downloadProjectCallback) {
+    // Save the project as a .sb3 file, like in the Scratch app. Where the
+    // browser supports the File System Access API (web/desktop), "Save"
+    // overwrites the same file and "Save as" picks a new one; elsewhere
+    // (Android, other browsers) the platform save dialog/download is used.
+    // Either way the project is remembered under File > Recent projects.
+    saveProjectToFile (saveAs) {
+        this.props.onRequestCloseFile();
+        let title = this.props.projectTitle || 'Scratch Project';
+        if (saveAs) {
+            // eslint-disable-next-line no-alert
+            const chosen = window.prompt('Save project as:', title);
+            if (chosen === null) return;
+            title = chosen.trim() || title;
+            this.props.onSetProjectTitle(title);
+            this.projectFileHandle = null;
+        }
+        const filename = `${sanitizeFilename(title)}.sb3`;
+        this.props.vm.saveProjectSb3()
+            .then(async content => {
+                rememberRecentProject(title, content).then(this.refreshRecentProjects);
+                if (!window.ScratchAndroid && typeof window.showSaveFilePicker === 'function') {
+                    try {
+                        if (!this.projectFileHandle) {
+                            this.projectFileHandle = await window.showSaveFilePicker({
+                                suggestedName: filename,
+                                types: [{
+                                    description: 'Scratch project',
+                                    accept: {'application/octet-stream': ['.sb3']}
+                                }]
+                            });
+                        }
+                        const writable = await this.projectFileHandle.createWritable();
+                        await writable.write(content);
+                        await writable.close();
+                        return;
+                    } catch (error) {
+                        if (error && error.name === 'AbortError') return;
+                        this.projectFileHandle = null;
+                    }
+                }
+                downloadBlob(filename, content);
+            })
+            .catch(error => {
+                // eslint-disable-next-line no-alert
+                alert(`Could not save the project: ${(error && error.message) || error}`);
+            });
+    }
+    handleSaveProject () {
+        this.saveProjectToFile(false);
+    }
+    handleSaveProjectAs () {
+        this.saveProjectToFile(true);
+    }
+    handleOpenRecentProject (project) {
         return () => {
             this.props.onRequestCloseFile();
-            downloadProjectCallback();
-            if (this.props.onProjectTelemetryEvent) {
-                const metadata = collectMetadata(this.props.vm, this.props.projectTitle, this.props.locale);
-                this.props.onProjectTelemetryEvent('projectDidSave', metadata);
-            }
+            const readyToReplaceProject = this.props.confirmReadyToReplaceProject(
+                this.props.intl.formatMessage(sharedMessages.replaceProjectWarning)
+            );
+            if (!readyToReplaceProject) return;
+            getRecentProject(project.id)
+                .then(recent => {
+                    if (!recent || !recent.blob) throw new Error('Recent project not found');
+                    return recent.blob.arrayBuffer()
+                        .then(buffer => this.props.vm.loadProject(buffer))
+                        .then(() => {
+                            this.props.onSetProjectTitle(recent.title);
+                            this.projectFileHandle = null;
+                            return rememberRecentProject(recent.title, recent.blob);
+                        });
+                })
+                .then(this.refreshRecentProjects)
+                .catch(error => {
+                    // eslint-disable-next-line no-alert
+                    alert(`Could not open the recent project: ${(error && error.message) || error}`);
+                });
         };
+    }
+    handleClearRecentProjects () {
+        clearRecentProjects().then(this.refreshRecentProjects);
+        this.props.onRequestCloseFile();
     }
     handlePackageWithTurboWarp () {
         this.props.onRequestCloseFile();
@@ -595,20 +700,60 @@ class MenuBar extends React.Component {
                                         <MenuItem
                                             onClick={this.props.onStartSelectingFileUpload}
                                         >
-                                            {this.props.intl.formatMessage(sharedMessages.loadFromComputerTitle)}
+                                            <FormattedMessage
+                                                defaultMessage="Open project (.sb3)"
+                                                description="Menu bar item for opening a project file"
+                                                id="gui.menuBar.openProject"
+                                            />
                                         </MenuItem>
-                                        <SB3Downloader>{(className, downloadProjectCallback) => (
-                                            <MenuItem
-                                                className={className}
-                                                onClick={this.getSaveToComputerHandler(downloadProjectCallback)}
-                                            >
+                                        <MenuItem onClick={this.handleSaveProject}>
+                                            <FormattedMessage
+                                                defaultMessage="Save project"
+                                                description="Menu bar item for saving the project as a .sb3 file" // eslint-disable-line max-len
+                                                id="gui.menuBar.saveProject"
+                                            />
+                                        </MenuItem>
+                                        <MenuItem onClick={this.handleSaveProjectAs}>
+                                            <FormattedMessage
+                                                defaultMessage="Save project as..."
+                                                description="Menu bar item for saving the project under a new name" // eslint-disable-line max-len
+                                                id="gui.menuBar.saveProjectAs"
+                                            />
+                                        </MenuItem>
+                                    </MenuSection>
+                                    <MenuSection>
+                                        <MenuItem>
+                                            <FormattedMessage
+                                                defaultMessage="Recent projects"
+                                                description="Menu bar heading for recently saved or opened projects" // eslint-disable-line max-len
+                                                id="gui.menuBar.recentProjects"
+                                            />
+                                        </MenuItem>
+                                        {this.state.recentProjects.length === 0 ? (
+                                            <MenuItem>
                                                 <FormattedMessage
-                                                    defaultMessage="Save to your computer"
-                                                    description="Menu bar item for downloading a project to your computer" // eslint-disable-line max-len
-                                                    id="gui.menuBar.downloadToComputer"
+                                                    defaultMessage="No recent projects yet"
+                                                    description="Menu bar item shown when there are no recent projects" // eslint-disable-line max-len
+                                                    id="gui.menuBar.noRecentProjects"
                                                 />
                                             </MenuItem>
-                                        )}</SB3Downloader>
+                                        ) : this.state.recentProjects.map(project => (
+                                            <MenuItem
+                                                key={project.id}
+                                                onClick={this.handleOpenRecentProject(project)}
+                                            >
+                                                {project.title}
+                                            </MenuItem>
+                                        ))}
+                                        {this.state.recentProjects.length > 0 && (
+                                            <MenuItem onClick={this.handleClearRecentProjects}>
+                                                <FormattedMessage
+                                                    defaultMessage="Clear recent projects"
+                                                    description="Menu bar item for clearing the recent projects list" // eslint-disable-line max-len
+                                                    id="gui.menuBar.clearRecentProjects"
+                                                />
+                                            </MenuItem>
+                                        )}
                                     </MenuSection>
                                     <MenuSection>
                                         <MenuItem onClick={this.handleSaveAsHtml}>
@@ -1065,6 +1210,7 @@ MenuBar.propTypes = {
     onRequestOpenAbout: PropTypes.func,
     onSeeCommunity: PropTypes.func,
     onSetTimeTravelMode: PropTypes.func,
+    onSetProjectTitle: PropTypes.func,
     onShare: PropTypes.func,
     onStartSelectingFileUpload: PropTypes.func,
     onToggleLoginOpen: PropTypes.func,
@@ -1137,6 +1283,7 @@ const mapDispatchToProps = dispatch => ({
     onClickSave: () => dispatch(manualUpdateProject()),
     onClickSaveAsCopy: () => dispatch(saveProjectAsCopy()),
     onSeeCommunity: () => dispatch(setPlayer(true)),
+    onSetProjectTitle: title => dispatch(setProjectTitle(title)),
     onSetTimeTravelMode: mode => dispatch(setTimeTravel(mode))
 });
 

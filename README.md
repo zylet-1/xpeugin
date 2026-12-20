@@ -30,6 +30,13 @@ Live editor (once GitHub Pages is enabled for this repository):
   editor page, so only load files you trust. Xcratch `.mjs` modules must allow
   cross-origin requests from the editor.
 
+- **Project files, like in the Scratch app**: **File > Open project (.sb3)**,
+  **File > Save project** (Ctrl+S; overwrites the same file where the
+  browser supports it), **File > Save project as...** (Ctrl+Shift+S) and
+  **File > Recent projects** - the last 10 saved or opened projects are
+  remembered on the device and can be reopened from the menu, in the web
+  editor and in every app.
+
 - **File > Save as HTML**: downloads the project as a single `.html` file with
   the project embedded in it, playable in a browser (green flag, stop,
   fullscreen, keyboard/mouse/touch). The player loads the Scratch runtime from

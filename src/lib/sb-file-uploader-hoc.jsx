@@ -5,6 +5,7 @@ import {defineMessages, intlShape, injectIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import log from '../lib/log';
 import sharedMessages from './shared-messages';
+import {rememberRecentProject} from './recent-projects';
 
 import {
     LoadingStates,
@@ -154,6 +155,8 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         if (filename) {
                             const uploadedProjectTitle = this.getProjectTitleFromFilename(filename);
                             this.props.onSetProjectTitle(uploadedProjectTitle);
+                            // Remember it under File > Recent projects.
+                            rememberRecentProject(uploadedProjectTitle, this.fileToUpload);
                         }
                         loadingSuccess = true;
                     })
