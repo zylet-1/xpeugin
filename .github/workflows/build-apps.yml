@@ -1,4 +1,4 @@
-name: Build and publish xpeugin apps
+name: Build and publish XPenguin apps
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-apps.yml'
       - 'desktop/**'
       - 'android/**'
+      - 'src/**'
   workflow_dispatch:
 
 permissions:
@@ -96,7 +97,7 @@ jobs:
       - name: Package Flatpak manifest (fallback)
         run: |
           cd desktop/flatpak
-          zip -r ../../dist-apps/xpeugin-1.0.0-flatpak-manifest.zip \
+          zip -r ../../dist-apps/xpeugin-1.1.0-flatpak-manifest.zip \
             io.github.zylet1.xpeugin.yml \
             io.github.zylet1.xpeugin.desktop \
             io.github.zylet1.xpeugin.metainfo.xml \
@@ -128,27 +129,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/release-notes.md <<'EOF'
-          # xpeugin 1.0.0 apps
+          # XPenguin 1.1.0 apps
 
-          Desktop and Android builds of the xpeugin Scratch editor. The editor is bundled offline in every app.
+          Desktop and Android builds of the XPenguin Scratch editor. The editor is bundled offline in every app.
 
           ## Downloads
 
-          - **Windows**: `xpeugin-1.0.0-windows-x64.exe` (portable, unsigned - SmartScreen: More info, Run anyway)
-          - **Linux AppImage**: `xpeugin-1.0.0-x86_64.AppImage` (`chmod +x`, then run)
-          - **Linux .deb**: `xpeugin-1.0.0-amd64.deb` (`sudo apt install ./xpeugin-1.0.0-amd64.deb`)
-          - **Flatpak**: `xpeugin-1.0.0-x86_64.flatpak` if present, otherwise `xpeugin-1.0.0-flatpak-manifest.zip` (manifest + instructions)
-          - **macOS Intel**: `xpeugin-1.0.0-mac-x64.zip`, **macOS Apple Silicon**: `xpeugin-1.0.0-mac-arm64.zip` (unsigned - right-click the app, Open, to pass Gatekeeper)
-          - **Android**: `xpeugin-1.0.0-android.apk` (fullscreen landscape, debug-signed; allow installs from your browser/files app)
+          - **Windows**: `xpeugin-1.1.0-windows-x64.exe` (portable, unsigned - SmartScreen: More info, Run anyway)
+          - **Linux AppImage**: `xpeugin-1.1.0-x86_64.AppImage` (`chmod +x`, then run)
+          - **Linux .deb**: `xpeugin-1.1.0-amd64.deb` (`sudo apt install ./xpeugin-1.1.0-amd64.deb`)
+          - **Flatpak**: `xpeugin-1.1.0-x86_64.flatpak` if present, otherwise `xpeugin-1.1.0-flatpak-manifest.zip` (manifest + instructions)
+          - **macOS Intel**: `xpeugin-1.1.0-mac-x64.zip`, **macOS Apple Silicon**: `xpeugin-1.1.0-mac-arm64.zip` (unsigned - right-click the app, Open, to pass Gatekeeper)
+          - **Android**: `xpeugin-1.1.0-android.apk` (fullscreen landscape, debug-signed; allow installs from your browser/files app)
 
           Web editor: https://zylet-1.github.io/xpeugin/
           EOF
-          if gh release view v1.0.0-apps >/dev/null 2>&1; then
-            gh release upload v1.0.0-apps dist-apps/xpeugin-1.0.0-* --clobber
+          if gh release view v1.1.0-apps >/dev/null 2>&1; then
+            gh release upload v1.1.0-apps dist-apps/xpeugin-1.1.0-* --clobber
           else
-            gh release create v1.0.0-apps dist-apps/xpeugin-1.0.0-* \
-              --title "xpeugin 1.0.0 apps" \
+            gh release create v1.1.0-apps dist-apps/xpeugin-1.1.0-* \
+              --title "XPenguin 1.1.0 apps" \
               --notes-file /tmp/release-notes.md
           fi
-          gh release view v1.0.0-apps --json url,assets \
+          gh release view v1.1.0-apps --json url,assets \
             --jq '.url, (.assets[] | "\(.name) \(.size)")'
