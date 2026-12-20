@@ -409,6 +409,29 @@ export default [
     {
         name: (
             <FormattedMessage
+                defaultMessage="MicroBit More"
+                description="Name for the 'MicroBit More' Xcratch extension"
+                id="xpenguin.extension.microbitMore.name"
+            />
+        ),
+        extensionId: 'microbitMore',
+        extensionURL: 'https://microbit-more.github.io/dist/microbitMore.mjs',
+        collaborator: 'Yengawa Lab',
+        iconURL: microbitIconURL,
+        insetIconURL: microbitInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Xcratch extension: every micro:bit sensor and pin as blocks."
+                description="Description for the 'MicroBit More' Xcratch extension"
+                id="xpenguin.extension.microbitMore.description"
+            />
+        ),
+        tags: ['tw'],
+        featured: true
+    },
+    {
+        name: (
+            <FormattedMessage
                 defaultMessage="Custom Extension"
                 description="Name of library item to load a custom extension from a remote source"
                 id="tw.customExtension.name"
@@ -418,7 +441,7 @@ export default [
         iconURL: customExtensionIcon,
         description: (
             <FormattedMessage
-                defaultMessage="Load custom extensions from URLs, files, or JavaScript source code."
+                defaultMessage="Load TurboWarp (.js) or Xcratch (.mjs) extensions from URLs, files, or JavaScript source code."
                 description="Description of library item to load a custom extension from a custom source"
                 id="tw.customExtension.description"
             />

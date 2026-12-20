@@ -1,6 +1,7 @@
 import VM from 'scratch-vm';
 import storage from '../lib/storage';
 import {MAXIMUM_CLOUD_VARIABLES} from '../lib/tw-cloud-limits';
+import {installXcratchSupport} from '../lib/xpenguin-xcratch-extensions';
 
 const SET_VM = 'scratch-gui/vm/SET_VM';
 const defaultVM = new VM();
@@ -8,6 +9,8 @@ defaultVM.runtime.setMaxListeners(0);
 defaultVM.setCompatibilityMode(true);
 defaultVM.runtime.cloudOptions.limit = MAXIMUM_CLOUD_VARIABLES;
 defaultVM.attachStorage(storage);
+// XPenguin: Xcratch (.mjs) extensions on the TurboWarp VM.
+installXcratchSupport(defaultVM);
 const initialState = defaultVM;
 
 const reducer = function (state, action) {

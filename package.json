@@ -1,6 +1,6 @@
 {
   "name": "xpenguin",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "XPenguin: Scratch editor mod based on TurboWarp GUI with compiler, yellow accent, Save as HTML and Save as Electron (.exe)",
   "author": "Massachusetts Institute of Technology",
   "license": "GPL-3.0",
@@ -41,6 +41,7 @@
     "css-loader": "^7.1.5",
     "dapjs": "2.3.0",
     "es6-object-assign": "1.1.0",
+    "format-message": "^6.2.1",
     "get-float-time-domain-data": "0.1.0",
     "get-user-media-promise": "1.1.4",
     "intl": "1.2.5",

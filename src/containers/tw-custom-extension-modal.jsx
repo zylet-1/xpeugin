@@ -7,6 +7,7 @@ import CustomExtensionModalComponent from '../components/tw-custom-extension-mod
 import {closeCustomExtensionModal} from '../reducers/modals';
 import {manuallyTrustExtension, isTrustedExtension} from './tw-security-manager.jsx';
 import {getPersistedUnsandboxed, setPersistedUnsandboxed} from '../lib/tw-persisted-unsandboxed.js';
+import {isXcratchModuleURL} from '../lib/xpenguin-xcratch-extensions';
 
 /**
  * @param {Blob} blob Blob
@@ -60,7 +61,14 @@ class CustomExtensionModal extends React.Component {
 
         if (this.state.type === 'file') {
             const files = Array.from(this.state.files);
-            return Promise.all(files.map(readAsDataURL));
+            // XPenguin: Xcratch (.mjs) files must stay ES modules, so load
+            // them from a blob URL that keeps the .mjs name instead of a
+            // data: URL the VM would run as a classic script.
+            return Promise.all(files.map(file => (
+                /\.mjs$/i.test(file.name) ?
+                    Promise.resolve(`${URL.createObjectURL(file)}#${encodeURIComponent(file.name)}`) :
+                    readAsDataURL(file)
+            )));
         }
 
         if (this.state.type === 'text') {
@@ -129,6 +137,14 @@ class CustomExtensionModal extends React.Component {
                 setPersistedUnsandboxed(this.state.unsandboxed);
                 if (this.state.unsandboxed) {
                     for (const url of urls) {
+                        manuallyTrustExtension(url);
+                    }
+                }
+            } else {
+                // XPenguin: Xcratch (.mjs) extensions can only run
+                // unsandboxed; pasting the URL and clicking Load is consent.
+                for (const url of urls) {
+                    if (isXcratchModuleURL(url)) {
                         manuallyTrustExtension(url);
                     }
                 }

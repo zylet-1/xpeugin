@@ -308,10 +308,16 @@ class TWSecurityManagerComponent extends React.Component {
             }
             return allowed;
         }
-        return showModal(SecurityModals.LoadExtension, {
+        const allowed = await showModal(SecurityModals.LoadExtension, {
             url,
             unsandboxed: false
         });
+        // XPenguin: Xcratch (.mjs) extensions can only run unsandboxed, so
+        // approving one in this dialog is also trusting it to run that way.
+        if (allowed && /\.mjs($|\?)/i.test(url)) {
+            manuallyTrustExtension(url);
+        }
+        return allowed;
     }
 
     /**

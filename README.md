@@ -14,7 +14,11 @@ Live editor: <https://zylet-1.github.io/xpeugin/>
 
 - **TurboWarp compiler**: projects are compiled to JavaScript by the
   TurboWarp VM. The compiler setting is in **Advanced settings**
-  ("Disable Compiler"), with Turbo Mode and 60 FPS in the Edit menu.
+  ("Disable Compiler", opened with the XPenguin logo button), with Turbo
+  Mode and 60 FPS in the Edit menu.
+- **Xcratch extensions**: `.mjs` extensions load from the extension
+  gallery (MicroBit More is built in), from a URL or file in
+  **Custom Extension**, and from projects that use them.
 - **Yellow accent** (#FFC700, black menu text) by default; other accents
   remain selectable in Settings.
 - **Addons and custom extensions** from TurboWarp, plus a built-in

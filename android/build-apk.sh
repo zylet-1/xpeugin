@@ -48,7 +48,7 @@ sed 's|<manifest |<manifest package="org.scratchmod.editor" |' \
   --manifest "$OUT/AndroidManifest.xml" \
   -A "$OUT/assets" \
   --min-sdk-version 23 --target-sdk-version 34 \
-  --version-code 3 --version-name 2.0.0 \
+  --version-code 4 --version-name 2.1.0 \
   "$OUT/res.zip"
 
 # 5. Add classes.dex and align

@@ -91,7 +91,7 @@ import fileIcon from './icon--file.svg';
 import editIcon from './icon--edit.svg';
 import addonsIcon from './addons.svg';
 import errorIcon from './tw-error.svg';
-import advancedIcon from './tw-advanced.svg';
+// XPenguin: the Advanced (compiler) button uses the XPenguin logo.
 import xpenguinLogo from './xpenguin-logo.svg';
 
 import ninetiesLogo from './nineties_logo.svg';
@@ -906,7 +906,9 @@ class MenuBar extends React.Component {
                                 onClick={this.props.onClickSettingsModal}
                             >
                                 <img
-                                    src={advancedIcon}
+                                    alt="XPenguin"
+                                    className={styles.scratchLogo}
+                                    src={xpenguinLogo}
                                     draggable={false}
                                     width={20}
                                     height={20}

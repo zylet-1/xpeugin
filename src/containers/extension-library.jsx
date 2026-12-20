@@ -11,6 +11,8 @@ import extensionLibraryContent, {
     galleryMore
 } from '../lib/libraries/extensions/index.jsx';
 import extensionTags from '../lib/libraries/tw-extension-tags';
+import {isXcratchModuleURL} from '../lib/xpenguin-xcratch-extensions';
+import {manuallyTrustExtension} from './tw-security-manager.jsx';
 
 import LibraryComponent from '../components/library/library.jsx';
 import extensionIcon from '../components/action-menu/icon--sprite.svg';
@@ -144,6 +146,11 @@ class ExtensionLibrary extends React.PureComponent {
             if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
                 this.props.onCategorySelected(extensionId);
             } else {
+                // XPenguin: Xcratch (.mjs) extensions run unsandboxed; picking
+                // one from the built-in gallery is the user's consent.
+                if (isXcratchModuleURL(url)) {
+                    manuallyTrustExtension(url);
+                }
                 this.props.vm.extensionManager.loadExtensionURL(url)
                     .then(() => {
                         this.props.onCategorySelected(extensionId);
