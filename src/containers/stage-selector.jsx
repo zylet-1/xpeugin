@@ -12,6 +12,7 @@ import {setHoveredSprite} from '../reducers/hovered-target';
 import DragConstants from '../lib/drag-constants';
 import DropAreaHOC from '../lib/drop-area-hoc.jsx';
 import ThrottledPropertyHOC from '../lib/throttled-property-hoc.jsx';
+import storage from '../lib/storage';
 import {emptyCostume} from '../lib/empty-assets';
 import sharedMessages from '../lib/shared-messages';
 import {fetchCode} from '../lib/backpack-api';
@@ -19,8 +20,9 @@ import {getEventXY} from '../lib/touch-utils';
 
 import StageSelectorComponent from '../components/stage-selector/stage-selector.jsx';
 
-import backdropLibraryContent from '../lib/libraries/backdrops.json';
+import {getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
 import {handleFileUpload, costumeUpload} from '../lib/file-uploader.js';
+import {placeInViewport} from '../lib/backpack/code-payload.js';
 
 const dragTypes = [
     DragConstants.COSTUME,
@@ -30,9 +32,7 @@ const dragTypes = [
     DragConstants.BACKPACK_CODE
 ];
 
-const DroppableThrottledStage = DropAreaHOC(dragTypes)(
-    ThrottledPropertyHOC('url', 500)(StageSelectorComponent)
-);
+const DroppableStage = DropAreaHOC(dragTypes)(StageSelectorComponent);
 
 class StageSelector extends React.Component {
     constructor (props) {
@@ -90,8 +90,9 @@ class StageSelector extends React.Component {
             }
         });
     }
-    handleSurpriseBackdrop (e) {
+    async handleSurpriseBackdrop (e) {
         e.stopPropagation(); // Prevent click from falling through to selecting stage.
+        const backdropLibraryContent = await getBackdropLibrary();
         // @todo should this not add a backdrop you already have?
         const item = backdropLibraryContent[Math.floor(Math.random() * backdropLibraryContent.length)];
         this.addBackdropFromLibraryItem(item, false);
@@ -102,10 +103,10 @@ class StageSelector extends React.Component {
         this.handleNewBackdrop(emptyCostume(this.props.intl.formatMessage(sharedMessages.backdrop, {index: 1})));
     }
     handleBackdropUpload (e) {
-        const storage = this.props.vm.runtime.storage;
+        const vm = this.props.vm;
         this.props.onShowImporting();
         handleFileUpload(e.target, (buffer, fileType, fileName, fileIndex, fileCount) => {
-            costumeUpload(buffer, fileType, storage, vmCostumes => {
+            costumeUpload(buffer, fileType, vm, vmCostumes => {
                 this.props.vm.setEditingTarget(this.props.id);
                 vmCostumes.forEach((costume, i) => {
                     costume.name = `${fileName}${i ? i + 1 : ''}`;
@@ -144,8 +145,13 @@ class StageSelector extends React.Component {
             }, this.props.id);
         } else if (dragInfo.dragType === DragConstants.BACKPACK_CODE) {
             fetchCode(dragInfo.payload.bodyUrl)
-                .then(blocks => {
-                    this.props.vm.shareBlocksToTarget(blocks, this.props.id);
+                .then(payload => {
+                    const centered = placeInViewport(
+                        payload,
+                        this.props.workspaceMetrics.targets[this.props.id],
+                        this.props.isRtl
+                    );
+                    this.props.vm.shareBlocksToTarget(centered, this.props.id);
                     this.props.vm.refreshWorkspace();
                 });
         }
@@ -159,11 +165,14 @@ class StageSelector extends React.Component {
     render () {
         const componentProps = omit(this.props, [
             'asset', 'dispatchSetHoveredSprite', 'id', 'intl',
-            'onActivateTab', 'onSelect', 'onShowImporting', 'onCloseImporting']);
+            'onActivateTab', 'onSelect', 'onShowImporting', 'onCloseImporting',
+            'isRtl', 'workspaceMetrics'
+        ]);
         return (
-            <DroppableThrottledStage
+            <DroppableStage
                 componentRef={this.setRef}
                 fileInputRef={this.setFileInput}
+                url={this.props.asset && this.props.asset.encodeDataURI()}
                 onBackdropFileUpload={this.handleBackdropUpload}
                 onBackdropFileUploadClick={this.handleFileUploadClick}
                 onClick={this.handleClick}
@@ -179,19 +188,25 @@ class StageSelector extends React.Component {
 }
 StageSelector.propTypes = {
     ...StageSelectorComponent.propTypes,
+    asset: PropTypes.instanceOf(storage.Asset),
     id: PropTypes.string,
     intl: intlShape.isRequired,
+    isRtl: PropTypes.bool,
     onCloseImporting: PropTypes.func,
     onSelect: PropTypes.func,
-    onShowImporting: PropTypes.func
+    onShowImporting: PropTypes.func,
+    workspaceMetrics: PropTypes.shape({
+        targets: PropTypes.object
+    })
 };
 
-const mapStateToProps = (state, {asset, id}) => ({
-    url: asset && asset.encodeDataURI(),
+const mapStateToProps = (state, {id}) => ({
+    isRtl: state.locales.isRtl,
     vm: state.scratchGui.vm,
     receivedBlocks: state.scratchGui.hoveredTarget.receivedBlocks &&
             state.scratchGui.hoveredTarget.sprite === id,
-    raised: state.scratchGui.blockDrag
+    raised: state.scratchGui.blockDrag,
+    workspaceMetrics: state.scratchGui.workspaceMetrics
 });
 
 const mapDispatchToProps = dispatch => ({
@@ -212,4 +227,6 @@ const mapDispatchToProps = dispatch => ({
 export default injectIntl(connect(
     mapStateToProps,
     mapDispatchToProps
-)(StageSelector));
+)(
+    ThrottledPropertyHOC('asset', 500)(StageSelector)
+));

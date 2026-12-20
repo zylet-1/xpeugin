@@ -22,6 +22,29 @@ import {
 
 import log from './log';
 import storage from './storage';
+import {ProjectFetchError} from './tw-load-project-error';
+
+import VM from 'scratch-vm';
+import {fetchProjectMeta} from './tw-project-meta-fetcher-hoc.jsx';
+
+// TW: Temporary hack for project tokens
+const fetchProjectToken = async projectId => {
+    if (projectId === '0') {
+        return null;
+    }
+    // Parse ?token=abcdef
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.has('token')) {
+        return searchParams.get('token');
+    }
+    // Parse #1?token=abcdef
+    const hashParams = new URLSearchParams(location.hash.split('?')[1]);
+    if (hashParams.has('token')) {
+        return hashParams.get('token');
+    }
+    const metadata = await fetchProjectMeta(projectId);
+    return metadata.project_token;
+};
 
 /* Higher Order Component to provide behavior for loading projects by id. If
  * there's no id, the default project is loaded.
@@ -72,15 +95,58 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             }
         }
         fetchProject (projectId, loadingState) {
-            return storage
-                .load(storage.AssetType.Project, projectId, storage.DataFormat.JSON)
+            // tw: clear and stop the VM before fetching
+            // these will also happen later after the project is fetched, but fetching may take a while and
+            // the project shouldn't be running while fetching the new project
+            this.props.vm.clear();
+            this.props.vm.quit();
+
+            let assetPromise;
+            // In case running in node...
+            let projectUrl = typeof URLSearchParams === 'undefined' ?
+                null :
+                new URLSearchParams(location.search).get('project_url');
+            if (projectUrl) {
+                if (
+                    !projectUrl.startsWith('http:') &&
+                    !projectUrl.startsWith('https:') &&
+                    !projectUrl.startsWith('data:')
+                ) {
+                    projectUrl = `https://${projectUrl}`;
+                }
+                assetPromise = fetch(projectUrl)
+                    .then(r => {
+                        if (!r.ok) {
+                            throw new Error(`Request returned status ${r.status}`);
+                        }
+                        return r.arrayBuffer();
+                    })
+                    .then(buffer => ({data: buffer}));
+            } else {
+                // TW: Temporary hack for project tokens
+                assetPromise = fetchProjectToken(projectId)
+                    .then(token => {
+                        storage.setProjectToken(token);
+                        return storage.load(storage.AssetType.Project, projectId, storage.DataFormat.JSON)
+                            .catch(err => {
+                                throw new ProjectFetchError(`Could not load project: ${err}`);
+                            });
+                    });
+            }
+
+            return assetPromise
                 .then(projectAsset => {
                     if (projectAsset) {
                         this.props.onFetchedProjectData(projectAsset.data, loadingState);
-                    } else {
+                    } else if (projectUrl) {
                         // Treat failure to load as an error
                         // Throw to be caught by catch later on
                         throw new Error('Could not find project');
+                    } else {
+                        // We got a valid project token but no project data came back, so the token
+                        // has likely expired or the project is otherwise unavailable.
+                        // Throw to be caught by catch later on
+                        throw new ProjectFetchError('Could not find project');
                     }
                 })
                 .catch(err => {
@@ -90,7 +156,6 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         }
         render () {
             const {
-                /* eslint-disable no-unused-vars */
                 assetHost,
                 intl,
                 isLoadingProject: isLoadingProjectProp,
@@ -103,7 +168,6 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 projectId,
                 reduxProjectId,
                 setProjectId: setProjectIdProp,
-                /* eslint-enable no-unused-vars */
                 isFetchingWithId: isFetchingWithIdProp,
                 ...componentProps
             } = this.props;
@@ -132,7 +196,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         projectToken: PropTypes.string,
         projectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
         reduxProjectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-        setProjectId: PropTypes.func
+        setProjectId: PropTypes.func,
+        vm: PropTypes.instanceOf(VM)
     };
     ProjectFetcherComponent.defaultProps = {
         assetHost: 'https://assets.scratch.mit.edu',
@@ -145,7 +210,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         isLoadingProject: getIsLoading(state.scratchGui.projectState.loadingState),
         isShowingProject: getIsShowingProject(state.scratchGui.projectState.loadingState),
         loadingState: state.scratchGui.projectState.loadingState,
-        reduxProjectId: state.scratchGui.projectState.projectId
+        reduxProjectId: state.scratchGui.projectState.projectId,
+        vm: state.scratchGui.vm
     });
     const mapDispatchToProps = dispatch => ({
         onActivateTab: tab => dispatch(activateTab(tab)),

@@ -5,12 +5,10 @@ import {connect} from 'react-redux';
 
 import {setHoveredSprite} from '../reducers/hovered-target';
 import {updateAssetDrag} from '../reducers/asset-drag';
-import storage from '../lib/storage';
 import VM from 'scratch-vm';
 import getCostumeUrl from '../lib/get-costume-url';
 import DragRecognizer from '../lib/drag-recognizer';
 import {getEventXY} from '../lib/touch-utils';
-import DeleteConfirmationPrompt from '../components/delete-confirmation-prompt/delete-confirmation-prompt.jsx';
 
 import SpriteSelectorItemComponent from '../components/sprite-selector-item/sprite-selector-item.jsx';
 
@@ -20,27 +18,23 @@ class SpriteSelectorItem extends React.PureComponent {
         bindAll(this, [
             'getCostumeData',
             'setRef',
-            'setState',
             'handleClick',
+            'handleDelete',
             'handleDuplicate',
             'handleExport',
+            'handleRename',
             'handleMouseEnter',
             'handleMouseLeave',
             'handleMouseDown',
             'handleDragEnd',
             'handleDrag',
-            'handleTouchEnd',
-            'handleDeleteButtonClick',
-            'handleDeleteSpriteModalClose',
-            'handleDeleteSpriteModalConfirm'
+            'handleTouchEnd'
         ]);
 
         this.dragRecognizer = new DragRecognizer({
             onDrag: this.handleDrag,
             onDragEnd: this.handleDragEnd
         });
-
-        this.state = {isDeletePromptOpen: false};
     }
     componentDidMount () {
         document.addEventListener('touchend', this.handleTouchEnd);
@@ -96,6 +90,10 @@ class SpriteSelectorItem extends React.PureComponent {
             this.props.onClick(this.props.id);
         }
     }
+    handleDelete (e) {
+        e.stopPropagation(); // To prevent from bubbling back to handleClick
+        this.props.onDeleteButtonClick(this.props.id);
+    }
     handleDuplicate (e) {
         e.stopPropagation(); // To prevent from bubbling back to handleClick
         this.props.onDuplicateButtonClick(this.props.id);
@@ -104,27 +102,15 @@ class SpriteSelectorItem extends React.PureComponent {
         e.stopPropagation();
         this.props.onExportButtonClick(this.props.id);
     }
+    handleRename (e) {
+        e.stopPropagation();
+        this.props.onRenameButtonClick(this.props.id);
+    }
     handleMouseLeave () {
         this.props.dispatchSetHoveredSprite(null);
     }
     handleMouseEnter () {
         this.props.dispatchSetHoveredSprite(this.props.id);
-    }
-    handleDeleteButtonClick (e) {
-        e.stopPropagation(); // To prevent from bubbling back to handleClick
-
-        if (this.props.withDeleteConfirmation) {
-            this.setState({isDeletePromptOpen: true});
-        } else {
-            this.props.onDeleteButtonClick(this.props.id);
-        }
-    }
-    handleDeleteSpriteModalClose () {
-        this.setState({isDeletePromptOpen: false});
-    }
-    handleDeleteSpriteModalConfirm () {
-        this.props.onDeleteButtonClick(this.props.id);
-        this.setState({isDeletePromptOpen: false});
     }
     setRef (component) {
         // Access the DOM node using .elem because it is going through ContextMenuTrigger
@@ -132,7 +118,6 @@ class SpriteSelectorItem extends React.PureComponent {
     }
     render () {
         const {
-            /* eslint-disable no-unused-vars */
             asset,
             id,
             index,
@@ -140,59 +125,50 @@ class SpriteSelectorItem extends React.PureComponent {
             onDeleteButtonClick,
             onDuplicateButtonClick,
             onExportButtonClick,
+            onRenameButtonClick,
             dragPayload,
             receivedBlocks,
             costumeURL,
             vm,
-            deleteConfirmationModalPosition,
-            /* eslint-enable no-unused-vars */
             ...props
         } = this.props;
-        return (<>
-            {this.state.isDeletePromptOpen ? <DeleteConfirmationPrompt
-                onOk={this.handleDeleteSpriteModalConfirm}
-                onCancel={this.handleDeleteSpriteModalClose}
-                relativeElemRef={this.ref}
-                entityType={this.props.dragType}
-                modalPosition={deleteConfirmationModalPosition}
-            /> : null}
+        return (
             <SpriteSelectorItemComponent
                 componentRef={this.setRef}
                 costumeURL={this.getCostumeData()}
                 preventContextMenu={this.dragRecognizer.gestureInProgress()}
                 onClick={this.handleClick}
-                onDeleteButtonClick={onDeleteButtonClick ? this.handleDeleteButtonClick : null}
+                onDeleteButtonClick={onDeleteButtonClick ? this.handleDelete : null}
                 onDuplicateButtonClick={onDuplicateButtonClick ? this.handleDuplicate : null}
                 onExportButtonClick={onExportButtonClick ? this.handleExport : null}
+                onRenameButtonClick={onRenameButtonClick ? this.handleRename : null}
                 onMouseDown={this.handleMouseDown}
                 onMouseEnter={this.handleMouseEnter}
                 onMouseLeave={this.handleMouseLeave}
-                isDeleteConfirmationModalOpened={this.state.isDeletePromptOpen}
                 {...props}
             />
-        </>
         );
     }
 }
+
 SpriteSelectorItem.propTypes = {
-    asset: PropTypes.instanceOf(storage.Asset),
+    asset: PropTypes.any,
     costumeURL: PropTypes.string,
     dispatchSetHoveredSprite: PropTypes.func.isRequired,
-    dragPayload: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    dragPayload: PropTypes.any,
     dragType: PropTypes.string,
     dragging: PropTypes.bool,
-    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    id: PropTypes.any,
     index: PropTypes.number,
-    name: PropTypes.string,
+    name: PropTypes.any,
     onClick: PropTypes.func,
     onDeleteButtonClick: PropTypes.func,
+    onRenameButtonClick: PropTypes.func,
     onDrag: PropTypes.func.isRequired,
     onDuplicateButtonClick: PropTypes.func,
     onExportButtonClick: PropTypes.func,
     receivedBlocks: PropTypes.bool.isRequired,
     selected: PropTypes.bool,
-    withDeleteConfirmation: PropTypes.bool,
-    deleteConfirmationModalPosition: PropTypes.string,
     vm: PropTypes.instanceOf(VM).isRequired
 };
 

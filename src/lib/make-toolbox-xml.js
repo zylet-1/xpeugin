@@ -1,13 +1,19 @@
-import ScratchBlocks from 'scratch-blocks';
-import {defaultColors} from './themes';
+import LazyScratchBlocks from './tw-lazy-scratch-blocks';
+import {defaultBlockColors} from './themes';
 
 const categorySeparator = '<sep gap="36"/>';
 
 const blockSeparator = '<sep gap="36"/>'; // At default scale, about 28px
 
-/* eslint-disable no-unused-vars */
+const translate = (id, english) => {
+    if (LazyScratchBlocks.isLoaded()) {
+        return LazyScratchBlocks.get().ScratchMsgs.translate(id, english);
+    }
+    return english;
+};
+
 const motion = function (isInitialSetup, isStage, targetId, colors) {
-    const stageSelected = ScratchBlocks.ScratchMsgs.translate(
+    const stageSelected = translate(
         'MOTION_STAGE_SELECTED',
         'Stage selected: no motion blocks'
     );
@@ -154,8 +160,8 @@ const xmlEscape = function (unsafe) {
 };
 
 const looks = function (isInitialSetup, isStage, targetId, costumeName, backdropName, colors) {
-    const hello = ScratchBlocks.ScratchMsgs.translate('LOOKS_HELLO', 'Hello!');
-    const hmm = ScratchBlocks.ScratchMsgs.translate('LOOKS_HMM', 'Hmm...');
+    const hello = translate('LOOKS_HELLO', 'Hello!');
+    const hmm = translate('LOOKS_HMM', 'Hmm...');
     // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
     return `
     <category name="%{BKY_CATEGORY_LOOKS}" id="looks" colour="${colors.primary}" secondaryColour="${colors.tertiary}">
@@ -416,6 +422,7 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
         <block type="control_if_else"/>
         <block id="wait_until" type="control_wait_until"/>
         <block id="repeat_until" type="control_repeat_until"/>
+        <block id="while" type="control_while"/>
         ${blockSeparator}
         <block type="control_stop"/>
         ${blockSeparator}
@@ -440,7 +447,7 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
 };
 
 const sensing = function (isInitialSetup, isStage, targetId, colors) {
-    const name = ScratchBlocks.ScratchMsgs.translate('SENSING_ASK_TEXT', 'What\'s your name?');
+    const name = translate('SENSING_ASK_TEXT', 'What\'s your name?');
     // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
     return `
     <category
@@ -513,6 +520,7 @@ const sensing = function (isInitialSetup, isStage, targetId, colors) {
         <block id="current" type="sensing_current"/>
         <block type="sensing_dayssince2000"/>
         ${blockSeparator}
+        <block id="online" type="sensing_online"/>
         <block type="sensing_username"/>
         ${categorySeparator}
     </category>
@@ -520,9 +528,9 @@ const sensing = function (isInitialSetup, isStage, targetId, colors) {
 };
 
 const operators = function (isInitialSetup, isStage, targetId, colors) {
-    const apple = ScratchBlocks.ScratchMsgs.translate('OPERATORS_JOIN_APPLE', 'apple');
-    const banana = ScratchBlocks.ScratchMsgs.translate('OPERATORS_JOIN_BANANA', 'banana');
-    const letter = ScratchBlocks.ScratchMsgs.translate('OPERATORS_LETTEROF_APPLE', 'a');
+    const apple = translate('OPERATORS_JOIN_APPLE', 'apple');
+    const banana = translate('OPERATORS_JOIN_BANANA', 'banana');
+    const letter = translate('OPERATORS_LETTEROF_APPLE', 'a');
     // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
     return `
     <category
@@ -736,7 +744,11 @@ const myBlocks = function (isInitialSetup, isStage, targetId, colors) {
     </category>
     `;
 };
-/* eslint-enable no-unused-vars */
+
+const extraTurboWarpBlocks = `
+<block type="argument_reporter_boolean"><field name="VALUE">is compiled?</field></block>
+<block type="argument_reporter_boolean"><field name="VALUE">is TurboWarp?</field></block>
+`;
 
 const xmlOpen = '<xml style="display: none">';
 const xmlClose = '</xml>';
@@ -758,7 +770,7 @@ const xmlClose = '</xml>';
  * @returns {string} - a ScratchBlocks-style XML document for the contents of the toolbox.
  */
 const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categoriesXML = [],
-    costumeName = '', backdropName = '', soundName = '', colors = defaultColors) {
+    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors) {
     isStage = isInitialSetup || isStage;
     const gap = [categorySeparator];
 
@@ -787,6 +799,13 @@ const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categ
     const variablesXML = moveCategory('data') || variables(isInitialSetup, isStage, targetId, colors.data);
     const myBlocksXML = moveCategory('procedures') || myBlocks(isInitialSetup, isStage, targetId, colors.more);
 
+    // Always display TurboWarp blocks as the first extension, if it exists,
+    // and also add an "is compiled?" block to the top.
+    let turbowarpXML = moveCategory('tw');
+    if (turbowarpXML && !turbowarpXML.includes(extraTurboWarpBlocks)) {
+        turbowarpXML = turbowarpXML.replace('<block', `${extraTurboWarpBlocks}<block`);
+    }
+
     const everything = [
         xmlOpen,
         motionXML, gap,
@@ -799,6 +818,10 @@ const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categ
         variablesXML, gap,
         myBlocksXML
     ];
+
+    if (turbowarpXML) {
+        everything.push(gap, turbowarpXML);
+    }
 
     for (const extensionCategory of categoriesXML) {
         everything.push(gap, extensionCategory.xml);

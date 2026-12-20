@@ -4,6 +4,7 @@ import bindAll from 'lodash.bindall';
 import RecordingStepComponent from '../components/record-modal/recording-step.jsx';
 import AudioRecorder from '../lib/audio/audio-recorder.js';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import log from '../lib/log';
 
 const messages = defineMessages({
     alertMsg: {
@@ -40,8 +41,9 @@ class RecordingStep extends React.Component {
     handleStarted () {
         this.setState({listening: true});
     }
-    handleRecordingError () {
-        alert(this.props.intl.formatMessage(messages.alertMsg)); // eslint-disable-line no-alert
+    handleRecordingError (error) {
+        log.error(error);
+        alert(this.props.intl.formatMessage(messages.alertMsg));
     }
     handleLevelUpdate (level) {
         this.setState({
@@ -59,8 +61,8 @@ class RecordingStep extends React.Component {
     }
     render () {
         const {
-            onRecord, // eslint-disable-line no-unused-vars
-            onStopRecording, // eslint-disable-line no-unused-vars
+            onRecord,
+            onStopRecording,
             ...componentProps
         } = this.props;
         return (

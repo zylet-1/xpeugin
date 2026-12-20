@@ -129,8 +129,8 @@ const alerts = [
         clearList: ['createSuccess', 'creating', 'createCopySuccess', 'creatingCopy',
             'createRemixSuccess', 'creatingRemix', 'saveSuccess', 'saving'],
         showDownload: true,
-        showSaveNow: true,
-        closeButton: false,
+        // showSaveNow: true,
+        closeButton: true,
         content: (
             <FormattedMessage
                 defaultMessage="Project could not save."
@@ -143,7 +143,8 @@ const alerts = [
     {
         alertId: 'saveSuccess',
         alertType: AlertTypes.INLINE,
-        clearList: ['saveSuccess', 'saving', 'savingError'],
+        clearList: ['saveSuccess', 'saving', 'savingError', 'twSaveToDiskSuccess',
+            'twCreatingRestorePoint', 'twRestorePointSuccess', 'twRestorePointError'],
         content: (
             <FormattedMessage
                 defaultMessage="Project saved."
@@ -156,9 +157,26 @@ const alerts = [
         maxDisplaySecs: 3
     },
     {
+        alertId: 'twSaveToDiskSuccess',
+        alertType: AlertTypes.INLINE,
+        clearList: ['saveSuccess', 'saving', 'savingError', 'twCreatingRestorePoint',
+            'twRestorePointSuccess', 'twRestorePointError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Saved to your computer."
+                description="Message indicating that project was successfully saved to the user's disk"
+                id="tw.alerts.savedToDisk"
+            />
+        ),
+        iconURL: successImage,
+        level: AlertLevels.SUCCESS,
+        maxDisplaySecs: 3
+    },
+    {
         alertId: 'saving',
         alertType: AlertTypes.INLINE,
-        clearList: ['saveSuccess', 'saving', 'savingError'],
+        clearList: ['saveSuccess', 'saving', 'savingError', 'twSaveToDiskSuccess',
+            'twCreatingRestorePoint', 'twRestorePointSuccess', 'twRestorePointError'],
         content: (
             <FormattedMessage
                 defaultMessage="Saving project…"
@@ -170,12 +188,56 @@ const alerts = [
         level: AlertLevels.INFO
     },
     {
+        alertId: 'twCreatingRestorePoint',
+        alertType: AlertTypes.INLINE,
+        clearList: ['twRestorePointSuccess', 'twRestorePointError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Creating restore point…"
+                description="Menu bar message indicating that a restore point is being automatically created"
+                id="tw.alerts.creatingRestorePoint"
+            />
+        ),
+        iconSpinner: true,
+        level: AlertLevels.INFO
+    },
+    {
+        alertId: 'twRestorePointSuccess',
+        alertType: AlertTypes.INLINE,
+        clearList: ['twCreatingRestorePoint', 'twRestorePointError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Access restore points in &quot;File&quot;"
+                description="Menu bar message indicating that a restore point was successfully created. File refers to the file dropdown menu."
+                id="tw.alerts.restorePointSuccess"
+            />
+        ),
+        iconURL: successImage,
+        level: AlertLevels.SUCCESS,
+        maxDisplaySecs: 3
+    },
+    {
+        alertId: 'twRestorePointError',
+        alertType: AlertTypes.INLINE,
+        clearList: ['twCreatingRestorePoint', 'twRestorePointSuccess'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Could not create restore point"
+                description="Menu bar message indicating that a restore point could not be created."
+                id="tw.alerts.restorePointError"
+            />
+        ),
+        iconURL: successImage,
+        level: AlertLevels.WARN,
+        maxDisplaySecs: 5
+    },
+    {
         alertId: 'cloudInfo',
         alertType: AlertTypes.STANDARD,
         clearList: ['cloudInfo'],
         content: (
             <FormattedMessage
-                defaultMessage="Please note, cloud variables only support numbers, not letters or symbols. {learnMoreLink}" // eslint-disable-line max-len
+                defaultMessage="Please note, cloud variables only support numbers, not letters or symbols. {learnMoreLink}"
                 description="Info about cloud variable limitations"
                 id="gui.alerts.cloudInfo"
                 values={{

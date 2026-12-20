@@ -14,8 +14,7 @@ import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import {setRestore} from '../reducers/restore-deletion';
 import DragConstants from '../lib/drag-constants';
 import TargetPaneComponent from '../components/target-pane/target-pane.jsx';
-import {BLOCKS_DEFAULT_SCALE} from '../lib/layout-constants';
-import spriteLibraryContent from '../lib/libraries/sprites.json';
+import {getSpriteLibrary} from '../lib/libraries/tw-async-libraries';
 import {handleFileUpload, spriteUpload} from '../lib/file-uploader.js';
 import sharedMessages from '../lib/shared-messages';
 import {emptySprite} from '../lib/empty-assets';
@@ -23,6 +22,8 @@ import {highlightTarget} from '../reducers/targets';
 import {fetchSprite, fetchCode} from '../lib/backpack-api';
 import randomizeSpritePosition from '../lib/randomize-sprite-position';
 import downloadBlob from '../lib/download-blob';
+import log from '../lib/log';
+import {placeInViewport} from '../lib/backpack/code-payload.js';
 
 class TargetPane extends React.Component {
     constructor (props) {
@@ -105,7 +106,8 @@ class TargetPane extends React.Component {
             this.props.onHighlightTarget(id);
         }
     }
-    handleSurpriseSpriteClick () {
+    async handleSurpriseSpriteClick () {
+        const spriteLibraryContent = await getSpriteLibrary();
         const surpriseSprites = spriteLibraryContent.filter(sprite =>
             (sprite.tags.indexOf('letters') === -1) && (sprite.tags.indexOf('numbers') === -1)
         );
@@ -132,16 +134,19 @@ class TargetPane extends React.Component {
     }
     handleNewSprite (spriteJSONString) {
         return this.props.vm.addSprite(spriteJSONString)
-            .then(this.handleActivateBlocksTab);
+            .then(this.handleActivateBlocksTab)
+            .catch(err => {
+                log.error(err);
+            });
     }
     handleFileUploadClick () {
         this.fileInput.click();
     }
     handleSpriteUpload (e) {
-        const storage = this.props.vm.runtime.storage;
+        const vm = this.props.vm;
         this.props.onShowImporting();
         handleFileUpload(e.target, (buffer, fileType, fileName, fileIndex, fileCount) => {
-            spriteUpload(buffer, fileType, fileName, storage, newSprite => {
+            spriteUpload(buffer, fileType, fileName, vm, newSprite => {
                 this.handleNewSprite(newSprite)
                     .then(() => {
                         if (fileIndex === fileCount - 1) {
@@ -161,37 +166,10 @@ class TargetPane extends React.Component {
             this.props.onReceivedBlocks(true);
         }
     }
-    shareBlocks (blocks, targetId, optFromTargetId) {
+    shareBlocks (payload, targetId, optFromTargetId) {
         // Position the top-level block based on the scroll position.
-        const topBlock = blocks.find(block => block.topLevel);
-        if (topBlock) {
-            let metrics;
-            if (this.props.workspaceMetrics.targets[targetId]) {
-                metrics = this.props.workspaceMetrics.targets[targetId];
-            } else {
-                metrics = {
-                    scrollX: 0,
-                    scrollY: 0,
-                    scale: BLOCKS_DEFAULT_SCALE
-                };
-            }
-
-            // Determine position of the top-level block based on the target's workspace metrics.
-            const {scrollX, scrollY, scale} = metrics;
-            const posY = -scrollY + 30;
-            let posX;
-            if (this.props.isRtl) {
-                posX = scrollX + 30;
-            } else {
-                posX = -scrollX + 30;
-            }
-
-            // Actually apply the position!
-            topBlock.x = posX / scale;
-            topBlock.y = posY / scale;
-        }
-
-        return this.props.vm.shareBlocksToTarget(blocks, targetId, optFromTargetId);
+        const centered = placeInViewport(payload, this.props.workspaceMetrics.targets[targetId], this.props.isRtl);
+        return this.props.vm.shareBlocksToTarget(centered, targetId, optFromTargetId);
     }
     handleDrop (dragInfo) {
         const {sprite: targetId} = this.props.hoveredTarget;
@@ -234,7 +212,6 @@ class TargetPane extends React.Component {
         }
     }
     render () {
-        /* eslint-disable no-unused-vars */
         const {
             dispatchUpdateRestore,
             isRtl,
@@ -246,7 +223,6 @@ class TargetPane extends React.Component {
             workspaceMetrics,
             ...componentProps
         } = this.props;
-        /* eslint-enable no-unused-vars */
         return (
             <TargetPaneComponent
                 {...componentProps}
@@ -274,8 +250,8 @@ class TargetPane extends React.Component {
 }
 
 const {
-    onSelectSprite, // eslint-disable-line no-unused-vars
-    onActivateBlocksTab, // eslint-disable-line no-unused-vars
+    onSelectSprite,
+    onActivateBlocksTab,
     ...targetPaneProps
 } = TargetPaneComponent.propTypes;
 

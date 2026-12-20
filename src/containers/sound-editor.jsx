@@ -277,7 +277,13 @@ class SoundEditor extends React.Component {
         const endIndex = this.state.trimEnd === null ?
             numChunks - 1 : Math.ceil(this.state.trimEnd * numChunks);
         const trimChunks = this.state.chunkLevels.slice(startIndex, endIndex);
-        return Math.max(...trimChunks) > MAX_RMS;
+        let max = 0;
+        for (const i of trimChunks) {
+            if (i > max) {
+                max = i;
+            }
+        }
+        return max > MAX_RMS;
     }
     getUndoItem () {
         return {
@@ -432,6 +438,9 @@ class SoundEditor extends React.Component {
         const {effectTypes} = AudioEffects;
         return (
             <SoundEditorComponent
+                isStereo={this.props.isStereo}
+                duration={this.props.duration}
+                size={this.props.size}
                 canPaste={this.state.copyBuffer !== null}
                 canRedo={this.redoStack.length > 0}
                 canUndo={this.undoStack.length > 0}
@@ -469,6 +478,9 @@ class SoundEditor extends React.Component {
 }
 
 SoundEditor.propTypes = {
+    isStereo: PropTypes.bool,
+    duration: PropTypes.number,
+    size: PropTypes.number,
     isFullScreen: PropTypes.bool,
     name: PropTypes.string.isRequired,
     sampleRate: PropTypes.number,
@@ -485,6 +497,9 @@ const mapStateToProps = (state, {soundIndex}) => {
     const sound = state.scratchGui.vm.editingTarget.sprite.sounds[index];
     const audioBuffer = state.scratchGui.vm.getSoundBuffer(index);
     return {
+        isStereo: audioBuffer.numberOfChannels !== 1,
+        duration: sound.sampleCount / sound.rate,
+        size: sound.asset ? sound.asset.data.byteLength : 0,
         soundId: sound.soundId,
         sampleRate: audioBuffer.sampleRate,
         samples: audioBuffer.getChannelData(0),

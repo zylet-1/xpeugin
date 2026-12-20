@@ -21,6 +21,11 @@ export default defineMessages({
         description: 'Name of the pop sound, the default sound added to a sprite',
         id: 'gui.sharedMessages.pop'
     },
+    meow: {
+        defaultMessage: 'Meow',
+        description: 'Name of the meow sound, the default sound added to the Scratch cat sprite',
+        id: 'gui.sharedMessages.meow'
+    },
     replaceProjectWarning: {
         id: 'gui.sharedMessages.replaceProjectWarning',
         defaultMessage: 'Replace contents of the current project?',

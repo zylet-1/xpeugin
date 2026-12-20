@@ -6,7 +6,6 @@ import {connect} from 'react-redux';
 import VM from 'scratch-vm';
 import AudioEngine from 'scratch-audio';
 
-import {loadCustomExtensionURL} from './load-custom-extension';
 import {setProjectUnchanged} from '../reducers/project-changed';
 import {
     LoadingStates,
@@ -14,6 +13,16 @@ import {
     onLoadedProject,
     projectError
 } from '../reducers/project-state';
+import log from './log';
+
+/**
+ * List of fonts that could be used by security prompts.
+ */
+const SECURITY_CRITICAL_FONTS = [
+    'Helvetica Neue',
+    'Helvetica',
+    'Arial'
+];
 
 /*
  * Higher Order Component to manage events emitted by the VM
@@ -25,41 +34,27 @@ const vmManagerHOC = function (WrappedComponent) {
         constructor (props) {
             super(props);
             bindAll(this, [
-                'loadProject',
-                'loadExtensionsFromQuery'
+                'loadProject'
             ]);
         }
         componentDidMount () {
             if (!this.props.vm.initialized) {
-                this.audioEngine = new AudioEngine();
-                this.props.vm.attachAudioEngine(this.audioEngine);
-                this.props.vm.setCompatibilityMode(true);
+                window.vm = this.props.vm;
+                try {
+                    this.audioEngine = new AudioEngine();
+                    this.props.vm.attachAudioEngine(this.audioEngine);
+                } catch (e) {
+                    log.error('could not create scratch-audio', e);
+                }
+                for (const font of SECURITY_CRITICAL_FONTS) {
+                    this.props.vm.runtime.fontManager.restrictFont(font);
+                }
                 this.props.vm.initialized = true;
                 this.props.vm.setLocale(this.props.locale, this.props.messages);
             }
-            this.loadExtensionsFromQuery();
             if (!this.props.isPlayerOnly && !this.props.isStarted) {
                 this.props.vm.start();
             }
-        }
-        loadExtensionsFromQuery () {
-            if (this.extensionsLoadedFromQuery) return this.extensionsPromise;
-            this.extensionsLoadedFromQuery = true;
-
-            const extensionManager = this.props.vm.extensionManager;
-            const urls = new URLSearchParams(window.location.search).getAll('extension');
-            this.extensionsPromise = urls.filter(url => url).reduce((promise, url) => promise.then(() => {
-                const alreadyLoaded = extensionManager.isExtensionURLLoaded ?
-                    extensionManager.isExtensionURLLoaded(url) :
-                    extensionManager.isExtensionLoaded(url);
-                if (alreadyLoaded) return undefined;
-                return loadCustomExtensionURL(url, this.props.vm).catch(error => {
-                    // Keep opening the editor if one URL is unavailable.
-                    // eslint-disable-next-line no-console
-                    console.error(`Could not load extension from ${url}`, error);
-                });
-            }), Promise.resolve());
-            return this.extensionsPromise;
         }
         componentDidUpdate (prevProps) {
             // if project is in loading state, AND fonts are loaded,
@@ -74,8 +69,9 @@ const vmManagerHOC = function (WrappedComponent) {
             }
         }
         loadProject () {
-            return (this.extensionsPromise || Promise.resolve())
-                .then(() => this.props.vm.loadProject(this.props.projectData))
+            // tw: stop when loading new project
+            this.props.vm.quit();
+            return this.props.vm.loadProject(this.props.projectData)
                 .then(() => {
                     this.props.onLoadedProject(this.props.loadingState, this.props.canSave);
                     // Wrap in a setTimeout because skin loading in
@@ -99,7 +95,6 @@ const vmManagerHOC = function (WrappedComponent) {
         }
         render () {
             const {
-                /* eslint-disable no-unused-vars */
                 fontsLoaded,
                 loadingState,
                 locale,
@@ -109,7 +104,6 @@ const vmManagerHOC = function (WrappedComponent) {
                 onLoadedProject: onLoadedProjectProp,
                 onSetProjectUnchanged,
                 projectData,
-                /* eslint-enable no-unused-vars */
                 isLoadingWithId: isLoadingWithIdProp,
                 vm,
                 ...componentProps

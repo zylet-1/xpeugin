@@ -4,13 +4,14 @@ import React from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import VM from 'scratch-vm';
 import AudioEngine from 'scratch-audio';
+import SharedAudioContext from '../lib/audio/shared-audio-context';
 
 import LibraryComponent from '../components/library/library.jsx';
 
 import soundIcon from '../components/library-item/lib-icon--sound.svg';
 import soundIconRtl from '../components/library-item/lib-icon--sound-rtl.svg';
 
-import soundLibraryContent from '../lib/libraries/sounds.json';
+import {getSoundLibrary} from '../lib/libraries/tw-async-libraries';
 import soundTags from '../lib/libraries/sound-tags';
 
 import {connect} from 'react-redux';
@@ -21,6 +22,19 @@ const messages = defineMessages({
         description: 'Heading for the sound library',
         id: 'gui.soundLibrary.chooseASound'
     }
+});
+
+// @todo need to use this hack to avoid library using md5 for image
+const getSoundLibraryThumbnailData = (soundLibraryContent, isRtl) => soundLibraryContent.map(sound => {
+    const {
+        md5ext,
+        ...otherData
+    } = sound;
+    return {
+        _md5: md5ext,
+        rawURL: isRtl ? soundIconRtl : soundIcon,
+        ...otherData
+    };
 });
 
 class SoundLibrary extends React.PureComponent {
@@ -50,9 +64,24 @@ class SoundLibrary extends React.PureComponent {
          * function to call when the sound ends
          */
         this.handleStop = null;
+
+        this.state = {
+            data: null
+        };
     }
     componentDidMount () {
-        this.audioEngine = new AudioEngine();
+        const soundLibrary = getSoundLibrary();
+        if (soundLibrary.then) {
+            soundLibrary.then(data => this.setState({
+                data: getSoundLibraryThumbnailData(data, this.props.isRtl)
+            }));
+        } else {
+            this.setState({
+                data: getSoundLibraryThumbnailData(soundLibrary, this.props.isRtl)
+            });
+        }
+
+        this.audioEngine = new AudioEngine(new SharedAudioContext());
         this.playingSoundPromise = null;
     }
     componentWillUnmount () {
@@ -150,23 +179,10 @@ class SoundLibrary extends React.PureComponent {
         });
     }
     render () {
-        // @todo need to use this hack to avoid library using md5 for image
-        const soundLibraryThumbnailData = soundLibraryContent.map(sound => {
-            const {
-                md5ext,
-                ...otherData
-            } = sound;
-            return {
-                _md5: md5ext,
-                rawURL: this.props.isRtl ? soundIconRtl : soundIcon,
-                ...otherData
-            };
-        });
-
         return (
             <LibraryComponent
                 showPlayButton
-                data={soundLibraryThumbnailData}
+                data={this.state.data}
                 id="soundLibrary"
                 setStopHandler={this.setStopHandler}
                 tags={soundTags}

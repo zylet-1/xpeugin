@@ -2,6 +2,7 @@ import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import React from 'react';
+import SB3Downloader from './sb3-downloader.jsx';
 
 const MenuBarHOC = function (WrappedComponent) {
     class MenuBarContainer extends React.PureComponent {
@@ -25,16 +26,23 @@ const MenuBarHOC = function (WrappedComponent) {
         }
         render () {
             const {
-                /* eslint-disable no-unused-vars */
                 projectChanged,
-                /* eslint-enable no-unused-vars */
                 ...props
             } = this.props;
-            return (<WrappedComponent
-                confirmReadyToReplaceProject={this.confirmReadyToReplaceProject}
-                shouldSaveBeforeTransition={this.shouldSaveBeforeTransition}
-                {...props}
-            />);
+            return (
+                <SB3Downloader
+                    showSaveFilePicker={this.props.showSaveFilePicker}
+                >
+                    {(_className, _downloadProject, extended) => (
+                        <WrappedComponent
+                            confirmReadyToReplaceProject={this.confirmReadyToReplaceProject}
+                            shouldSaveBeforeTransition={this.shouldSaveBeforeTransition}
+                            handleSaveProject={extended.smartSave}
+                            {...props}
+                        />
+                    )}
+                </SB3Downloader>
+            );
         }
     }
 
@@ -42,11 +50,12 @@ const MenuBarHOC = function (WrappedComponent) {
         canCreateNew: PropTypes.bool,
         canSave: PropTypes.bool,
         confirmWithMessage: PropTypes.func,
-        projectChanged: PropTypes.bool
+        projectChanged: PropTypes.bool,
+        showSaveFilePicker: PropTypes.func
     };
     MenuBarContainer.defaultProps = {
         // default to using standard js confirm
-        confirmWithMessage: message => (confirm(message)) // eslint-disable-line no-alert
+        confirmWithMessage: message => (confirm(message))
     };
     const mapStateToProps = state => ({
         projectChanged: state.scratchGui.projectChanged
