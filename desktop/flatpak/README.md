@@ -4,12 +4,12 @@ Two ways to get a Flatpak of xpeugin:
 
 ## Option 1: install the ready-made bundle
 
-If `xpeugin-1.0.0-x86_64.flatpak` is available (e.g. from the GitHub
+If `xpeugin-1.1.0-x86_64.flatpak` is available (e.g. from the GitHub
 release), install it with:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user ./xpeugin-1.0.0-x86_64.flatpak
+flatpak install --user ./xpeugin-1.1.0-x86_64.flatpak
 flatpak run io.github.zylet1.xpeugin
 ```
 
@@ -40,7 +40,7 @@ flatpak run io.github.zylet1.xpeugin
 
 # 3b. …or produce a single-file bundle to share
 flatpak-builder --user --repo=repo --force-clean build-dir io.github.zylet1.xpeugin.yml
-flatpak build-bundle repo xpeugin-1.0.0-x86_64.flatpak io.github.zylet1.xpeugin
+flatpak build-bundle repo xpeugin-1.1.0-x86_64.flatpak io.github.zylet1.xpeugin
 ```
 
 Shortcut: `npm run dist:flatpak` in `desktop/` does the same thing through

@@ -8,13 +8,13 @@ editor from a local HTTP server on `127.0.0.1` (random free port) and shows
 it in a maximized window. Saving projects and exports uses a native save
 dialog, and external links open in your system browser.
 
-Current version: **1.0.0**
+Current version: **1.1.0**
 
 ## Downloads / installation
 
 ### Windows — portable `.exe`
 
-Download `xpeugin-1.0.0-windows-x64.exe` and just run it. No installation
+Download `xpeugin-1.1.0-windows-x64.exe` and just run it. No installation
 needed; you can keep it on a USB stick.
 
 > The app is not code-signed, so Windows SmartScreen may show a warning the
@@ -22,8 +22,8 @@ needed; you can keep it on a USB stick.
 
 ### macOS — `.zip` (Intel and Apple Silicon)
 
-Download the zip for your Mac (`xpeugin-1.0.0-mac-x64.zip` for Intel,
-`xpeugin-1.0.0-mac-arm64.zip` for Apple Silicon), unzip it and drag
+Download the zip for your Mac (`xpeugin-1.1.0-mac-x64.zip` for Intel,
+`xpeugin-1.1.0-mac-arm64.zip` for Apple Silicon), unzip it and drag
 `xpeugin.app` into your Applications folder.
 
 > The app is not signed or notarized, so macOS Gatekeeper will block the
@@ -36,11 +36,11 @@ Download the zip for your Mac (`xpeugin-1.0.0-mac-x64.zip` for Intel,
 
 ### Linux — AppImage
 
-Download `xpeugin-1.0.0-x86_64.AppImage`, make it executable and run it:
+Download `xpeugin-1.1.0-x86_64.AppImage`, make it executable and run it:
 
 ```sh
-chmod +x xpeugin-1.0.0-x86_64.AppImage
-./xpeugin-1.0.0-x86_64.AppImage
+chmod +x xpeugin-1.1.0-x86_64.AppImage
+./xpeugin-1.1.0-x86_64.AppImage
 ```
 
 Works on most distributions without installing anything. If your system has
@@ -49,7 +49,7 @@ no FUSE, run it with `--appimage-extract-and-run`.
 ### Linux — Debian/Ubuntu `.deb`
 
 ```sh
-sudo apt install ./xpeugin-1.0.0-amd64.deb
+sudo apt install ./xpeugin-1.1.0-amd64.deb
 ```
 
 Then launch **xpeugin** from your applications menu. Remove it with
@@ -57,10 +57,10 @@ Then launch **xpeugin** from your applications menu. Remove it with
 
 ### Linux — Flatpak
 
-If a `xpeugin-1.0.0-x86_64.flatpak` bundle is provided:
+If a `xpeugin-1.1.0-x86_64.flatpak` bundle is provided:
 
 ```sh
-flatpak install --user ./xpeugin-1.0.0-x86_64.flatpak
+flatpak install --user ./xpeugin-1.1.0-x86_64.flatpak
 flatpak run io.github.zylet1.xpeugin
 ```
 

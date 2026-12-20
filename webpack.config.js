@@ -38,6 +38,20 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             }
         },
         resolve: {
+            alias: {
+                // Deep imports for the TurboWarp vm.exports compatibility shim;
+                // scratch-vm's package exports only expose the entry point.
+                'scratch-vm/src/engine/thread$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/thread.js'),
+                'scratch-vm/src/engine/execute$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/execute.js'),
+                'scratch-vm/src/sprites/rendered-target$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/sprites/rendered-target.js'),
+                'scratch-vm/src/sprites/sprite$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/sprites/sprite.js'),
+                'scratch-vm/src/engine/variable$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/variable.js')
+            },
             fallback: {
                 Buffer: require.resolve('buffer/'),
                 stream: require.resolve('stream-browserify')

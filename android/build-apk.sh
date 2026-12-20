@@ -23,7 +23,7 @@ fi
 export PATH="$JAVA_HOME/bin:$PATH"
 OUT="$PWD/build-apk"
 DIST="$PWD/../dist-apps"
-APK="$DIST/xpeugin-1.0.0-android.apk"
+APK="$DIST/xpeugin-1.1.0-android.apk"
 mkdir -p "$OUT/classes" "$OUT/dex" "$DIST"
 rm -rf "$OUT/assets" "$OUT/classes"/* "$OUT/dex"/*
 mkdir -p "$OUT/assets/www"
@@ -49,7 +49,7 @@ sed 's|<manifest |<manifest package="org.scratchmod.editor" |' \
   --manifest "$OUT/AndroidManifest.xml" \
   -A "$OUT/assets" \
   --min-sdk-version 23 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0.0 \
+  --version-code 2 --version-name 1.1.0 \
   "$OUT/res.zip"
 
 # 5. Add classes.dex and align

@@ -1,4 +1,14 @@
 import {ArgumentType, BlockType} from 'scratch-vm';
+// eslint-disable-next-line import/no-unresolved
+import Thread from 'scratch-vm/src/engine/thread';
+// eslint-disable-next-line import/no-unresolved
+import vmExecute from 'scratch-vm/src/engine/execute';
+// eslint-disable-next-line import/no-unresolved
+import RenderedTarget from 'scratch-vm/src/sprites/rendered-target';
+// eslint-disable-next-line import/no-unresolved
+import Sprite from 'scratch-vm/src/sprites/sprite';
+// eslint-disable-next-line import/no-unresolved
+import Variable from 'scratch-vm/src/engine/variable';
 import extensionLibraryContent from './libraries/extensions/index.jsx';
 import Cast from './turbowarp-cast';
 import normalizeExtensionURL from './normalize-extension-url';
@@ -13,7 +23,82 @@ const ensureExtensionLibrary = vm => {
     }
 };
 
+
+// TurboWarp extensions may read vm.exports.i_will_not_ask_for_help_when_these_break()
+// (compiler internals) at load time. XPenguin runs the Xcratch interpreter,
+// so there is no compiler to patch: provide the real VM classes plus inert
+// generator stubs extensions can wrap. Their patches are simply never called,
+// and blocks run through the interpreter as usual.
+const ensureVmExports = vm => {
+    if (vm.exports && vm.exports.i_will_not_ask_for_help_when_these_break) return;
+    class TypedInput {
+        constructor (source, type) {
+            this.source = source; this.type = type;
+        }
+        asSafe () {
+            return `(${this.source})`;
+        }
+        asNumber () {
+            return `(+(${this.source}) || 0)`;
+        }
+        asString () {
+            return `(("" + (${this.source})))`;
+        }
+        asBoolean () {
+            return `(!!(${this.source}))`;
+        }
+        asUnknown () {
+            return `(${this.source})`;
+        }
+    }
+    class Frame {
+        constructor (isLoop, blockType) {
+            this.isLoop = !!isLoop; this.blockType = blockType; this.isLastBlock = false;
+        }
+    }
+    class ScriptTreeGenerator {
+        descendStackedBlock () {
+            return {kind: 'noop'};
+        }
+        descendInput () {
+            return {kind: 'constant', value: 0};
+        }
+        descendInputOfBlock () {
+            return {kind: 'constant', value: 0};
+        }
+        walkStack () {
+            return [];
+        }
+    }
+    class JSGenerator {
+        descendStackedBlock () {}
+        descendInput () {
+            return new TypedInput('0', 0);
+        }
+        descendStack () {}
+        yieldNotWarp () {}
+        resetVariableInputs () {}
+    }
+    JSGenerator.exports = {Frame, TypedInput, TYPE_NUMBER: 1, TYPE_STRING: 2, TYPE_BOOLEAN: 3, TYPE_UNKNOWN: 0};
+    JSGenerator.unstable_exports = JSGenerator.exports;
+    const compilerExports = {
+        Thread,
+        execute: vmExecute,
+        RenderedTarget,
+        Sprite,
+        Variable,
+        JSGenerator,
+        ScriptTreeGenerator,
+        IRGenerator: {exports: {ScriptTreeGenerator}}
+    };
+    vm.exports = Object.assign({}, vm.exports, compilerExports, {
+        i_will_not_ask_for_help_when_these_break: () => compilerExports,
+        these_broke_before_and_will_break_again: () => compilerExports
+    });
+};
+
 const ensureTurboWarpGuiCompatibility = vm => {
+    ensureVmExports(vm);
     const runtime = vm.runtime;
     if (!runtime.extensionStorage) runtime.extensionStorage = {};
     if (!runtime.extensionStorage.SPmbpCST) runtime.extensionStorage.SPmbpCST = {};

@@ -1,4 +1,4 @@
-![XPenguin 1.0.0](docs/banner.png)
+![XPenguin 1.1.0](docs/banner.png)
 
 # XPenguin
 
