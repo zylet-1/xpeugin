@@ -94,17 +94,8 @@
             "x64"
           ],
           "target": "nsis"
-        },
-        {
-          "arch": [
-            "x64"
-          ],
-          "target": "portable"
         }
       ]
-    },
-    "portable": {
-      "artifactName": "XPenguin-Portable-${arch}.${ext}"
     },
     "compression": "maximum",
     "nsis": {
@@ -169,7 +160,7 @@
     "dist:flatpak": "electron-builder --linux flatpak --x64",
     "dist:linux": "electron-builder --linux AppImage deb --x64",
     "dist:mac": "electron-builder --mac zip --x64 --arm64",
-    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
     "start": "electron ."
   },
   "version": "2.0.0"
