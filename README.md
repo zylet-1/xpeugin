@@ -23,9 +23,11 @@ Live editor: <https://zylet-1.github.io/xpeugin/>
 
 ## Apps
 
-Desktop and Android builds are published in GitHub Releases. The Windows
-build is a classic setup wizard installer (`XPenguin-Setup-x64.exe`):
-language, install folder, Install, Finish. Linux AppImage/.deb/Flatpak,
+Desktop and Android builds are published in GitHub Releases. Windows
+comes in two flavors: a classic setup wizard installer
+(`XPenguin-Setup-x64.exe`): language, install folder, Install, Finish,
+and a portable single-file build (`XPenguin-Portable-x64.exe`) that runs
+right away with no installation. Linux AppImage/.deb/Flatpak,
 macOS Intel/Apple Silicon zips and a fullscreen Android APK are built by
 GitHub Actions from this source. Builds are unsigned (Android debug-signed).
 
