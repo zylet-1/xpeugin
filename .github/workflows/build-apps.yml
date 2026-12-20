@@ -196,12 +196,12 @@ jobs:
 
           Web editor: https://zylet-1.github.io/xpeugin/
           EOF
-          if gh release view v2.0.0-apps >/dev/null 2>&1; then
-            gh release upload v2.0.0-apps dist-apps/XPenguin-* dist-apps/xpeugin-* --clobber
+          if gh release view v2.1.0-apps >/dev/null 2>&1; then
+            gh release upload v2.1.0-apps dist-apps/XPenguin-* dist-apps/xpeugin-* --clobber
           else
-            gh release create v2.0.0-apps dist-apps/XPenguin-* dist-apps/xpeugin-* \
+            gh release create v2.1.0-apps dist-apps/XPenguin-* dist-apps/xpeugin-* \
               --title "XPenguin apps" \
               --notes-file /tmp/release-notes.md
           fi
-          gh release view v2.0.0-apps --json url,assets \
+          gh release view v2.1.0-apps --json url,assets \
             --jq '.url, (.assets[] | "\(.name) \(.size)")'
