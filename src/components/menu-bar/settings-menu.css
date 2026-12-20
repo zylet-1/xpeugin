@@ -1,3 +1,5 @@
+@import "../../css/colors.css";
+
 .icon {
     width: 1.5rem;
 }
@@ -60,8 +62,29 @@
     max-height: calc(100dvh - 5rem);
 }
 
-@media only screen and (max-width: 1024px) {
+@media only screen and (max-width: 1124px) {
     .dropdown-label {
         display: none;
     }
+}
+
+.accent-icon-outer {
+    width: 24px;
+    height: 24px;
+    border: 3px solid $menu-bar-foreground;
+    border-radius: 100%;
+    box-sizing: border-box;
+    transform-origin: center;
+    transform: scale(90%);
+}
+
+.disabled {
+    opacity: 0.5;
+}
+.disabled img {
+    filter: grayscale(100%);
+}
+
+.open-link {
+    margin-left: 0.5rem;
 }

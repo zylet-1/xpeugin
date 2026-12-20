@@ -4,13 +4,14 @@ import PropTypes from 'prop-types';
 import Draggable from 'react-draggable';
 import {FormattedMessage} from 'react-intl';
 import {ContextMenuTrigger} from 'react-contextmenu';
+import VM from 'scratch-vm';
 import {BorderedMenuItem, ContextMenu, MenuItem} from '../context-menu/context-menu.jsx';
 import Box from '../box/box.jsx';
 import DefaultMonitor from './default-monitor.jsx';
 import LargeMonitor from './large-monitor.jsx';
 import SliderMonitor from '../../containers/slider-monitor.jsx';
 import ListMonitor from '../../containers/list-monitor.jsx';
-import {getColorsForTheme} from '../../lib/themes/index.js';
+import {Theme} from '../../lib/themes/index.js';
 
 import styles from './monitor.css';
 
@@ -33,7 +34,7 @@ const modes = {
 };
 
 const getCategoryColor = (theme, category) => {
-    const colors = getColorsForTheme(theme);
+    const colors = theme.getStageBlockColors();
     return {
         background: colors[categoryColorMap[category]].primary,
         text: colors.text
@@ -42,9 +43,10 @@ const getCategoryColor = (theme, category) => {
 
 const MonitorComponent = props => (
     <ContextMenuTrigger
-        disable={!props.draggable}
+        // TW: if export is defined, we always show it, even outside of the editor
+        disable={!props.draggable && !props.onExport}
         holdToDisplay={props.mode === 'slider' ? -1 : 1000}
-        id={`monitor-${props.label}`}
+        id={`monitor-${props.id}`}
     >
         <Draggable
             bounds=".monitor-overlay" // Class for monitor container
@@ -52,11 +54,17 @@ const MonitorComponent = props => (
             defaultClassNameDragging={styles.dragging}
             disabled={!props.draggable}
             onStop={props.onDragEnd}
+            scale={props.stageSize.scale}
+
+            // https://github.com/TurboWarp/scratch-gui/issues/950
+            enableUserSelectHack={false}
         >
             <Box
                 className={styles.monitorContainer}
                 componentRef={props.componentRef}
                 onDoubleClick={props.mode === 'list' || !props.draggable ? null : props.onNextMode}
+                data-id={props.id}
+                data-opcode={props.opcode}
             >
                 {React.createElement(modes[props.mode], {
                     categoryColor: getCategoryColor(props.theme, props.category),
@@ -69,8 +77,8 @@ const MonitorComponent = props => (
             // positioning conflicts between the monitors `transform: scale` and
             // the context menus `position: fixed`. For more details, see
             // http://meyerweb.com/eric/thoughts/2011/09/12/un-fixing-fixed-elements-with-css-transforms/
-            <ContextMenu id={`monitor-${props.label}`}>
-                {props.onSetModeToDefault &&
+            <ContextMenu id={`monitor-${props.id}`}>
+                {props.draggable && props.onSetModeToDefault &&
                     <MenuItem onClick={props.onSetModeToDefault}>
                         <FormattedMessage
                             defaultMessage="normal readout"
@@ -78,7 +86,7 @@ const MonitorComponent = props => (
                             id="gui.monitor.contextMenu.default"
                         />
                     </MenuItem>}
-                {props.onSetModeToLarge &&
+                {props.draggable && props.onSetModeToLarge &&
                     <MenuItem onClick={props.onSetModeToLarge}>
                         <FormattedMessage
                             defaultMessage="large readout"
@@ -86,7 +94,7 @@ const MonitorComponent = props => (
                             id="gui.monitor.contextMenu.large"
                         />
                     </MenuItem>}
-                {props.onSetModeToSlider &&
+                {props.draggable && props.onSetModeToSlider &&
                     <MenuItem onClick={props.onSetModeToSlider}>
                         <FormattedMessage
                             defaultMessage="slider"
@@ -94,7 +102,7 @@ const MonitorComponent = props => (
                             id="gui.monitor.contextMenu.slider"
                         />
                     </MenuItem>}
-                {props.onSliderPromptOpen && props.mode === 'slider' &&
+                {props.draggable && props.onSliderPromptOpen && props.mode === 'slider' &&
                     <BorderedMenuItem onClick={props.onSliderPromptOpen}>
                         <FormattedMessage
                             defaultMessage="change slider range"
@@ -118,7 +126,7 @@ const MonitorComponent = props => (
                             id="gui.monitor.contextMenu.export"
                         />
                     </MenuItem>}
-                {props.onHide &&
+                {props.draggable && props.onHide &&
                     <BorderedMenuItem onClick={props.onHide}>
                         <FormattedMessage
                             defaultMessage="hide"
@@ -138,8 +146,10 @@ MonitorComponent.propTypes = {
     category: PropTypes.oneOf(Object.keys(categoryColorMap)),
     componentRef: PropTypes.func.isRequired,
     draggable: PropTypes.bool.isRequired,
+    id: PropTypes.string.isRequired,
     label: PropTypes.string.isRequired,
     mode: PropTypes.oneOf(monitorModes),
+    opcode: PropTypes.string.isRequired,
     onDragEnd: PropTypes.func.isRequired,
     onExport: PropTypes.func,
     onImport: PropTypes.func,
@@ -149,7 +159,15 @@ MonitorComponent.propTypes = {
     onSetModeToLarge: PropTypes.func,
     onSetModeToSlider: PropTypes.func,
     onSliderPromptOpen: PropTypes.func,
-    theme: PropTypes.string.isRequired
+    theme: PropTypes.instanceOf(Theme).isRequired,
+    vm: PropTypes.instanceOf(VM).isRequired,
+    stageSize: PropTypes.shape({
+        width: PropTypes.number,
+        height: PropTypes.number,
+        widthDefault: PropTypes.number,
+        heightDefault: PropTypes.number,
+        scale: PropTypes.number
+    }).isRequired
 };
 
 MonitorComponent.defaultProps = {

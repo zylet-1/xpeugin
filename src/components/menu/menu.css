@@ -4,14 +4,12 @@
     position: absolute;
     border: 1px solid $ui-black-transparent;
     border-radius: 0 0 8px 8px;
-    background-color: $looks-secondary;
+    background-color: $menu-bar-background;
     padding: 0;
     margin: 0;
     min-width: 186px;
-    max-width: 260px;
     overflow: visible;
-    color: $ui-white;
-    box-shadow: 0 8px 8px 0 $ui-black-transparent;
+    box-shadow: 0 8px 8px 0 $shadow;
 }
 
 .menu.left {
@@ -52,7 +50,6 @@
     position: absolute;
     top: -1px;
     min-width: 186px;
-    max-width: 260px;
     height: max-content;
     overflow: hidden;
     border-radius: 8px;
@@ -70,7 +67,7 @@
     position: relative;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-color: $ui-black-transparent $looks-secondary;
+    scrollbar-color: $menu-bar-foreground $menu-bar-background;
     border-radius: 8px;
 }
 
@@ -89,11 +86,11 @@
 }
 
 .submenu > .menu::-webkit-scrollbar-track {
-    background: $looks-secondary;
+    background: $menu-bar-background;
 }
 
 .submenu > .menu::-webkit-scrollbar-thumb {
-    background-color: $ui-black-transparent;
+    background-color: $menu-bar-foreground;
     border-radius: 12px;
-    border: 3px solid $looks-secondary;
+    border: 3px solid $menu-bar-background;
 }

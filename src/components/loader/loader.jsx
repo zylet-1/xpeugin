@@ -1,104 +1,15 @@
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, injectIntl, intlShape, defineMessages} from 'react-intl';
+import {connect} from 'react-redux';
 import classNames from 'classnames';
-import styles from './loader.css';
 import PropTypes from 'prop-types';
-
+import bindAll from 'lodash.bindall';
+import styles from './loader.css';
+import {getIsLoadingWithId} from '../../reducers/project-state';
 import topBlock from './top-block.svg';
 import middleBlock from './middle-block.svg';
 import bottomBlock from './bottom-block.svg';
-const messages = [
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Creating blocks …"
-                description="One of the loading messages"
-                id="gui.loader.message1"
-            />
-        ),
-        weight: 50
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Loading sprites …"
-                description="One of the loading messages"
-                id="gui.loader.message2"
-            />
-        ),
-        weight: 50
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Loading sounds …"
-                description="One of the loading messages"
-                id="gui.loader.message3"
-            />
-        ),
-        weight: 50
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Loading extensions …"
-                description="One of the loading messages"
-                id="gui.loader.message4"
-            />
-        ),
-        weight: 50
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Creating blocks …"
-                description="One of the loading messages"
-                id="gui.loader.message1"
-            />
-        ),
-        weight: 20
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Herding cats …"
-                description="One of the loading messages"
-                id="gui.loader.message5"
-            />
-        ),
-        weight: 1
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Transmitting nanos …"
-                description="One of the loading messages"
-                id="gui.loader.message6"
-            />
-        ),
-        weight: 1
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Inflating gobos …"
-                description="One of the loading messages"
-                id="gui.loader.message7"
-            />
-        ),
-        weight: 1
-    },
-    {
-        message: (
-            <FormattedMessage
-                defaultMessage="Preparing emojis …"
-                description="One of the loading messages"
-                id="gui.loader.message8"
-            />
-        ),
-        weight: 1
-    }
-];
+
 const mainMessages = {
     'gui.loader.headline': (
         <FormattedMessage
@@ -116,34 +27,83 @@ const mainMessages = {
     )
 };
 
+const messages = defineMessages({
+    projectData: {
+        defaultMessage: 'Loading project …',
+        description: 'Appears when loading project data, but not assets yet',
+        id: 'tw.loader.projectData'
+    },
+    downloadingAssets: {
+        defaultMessage: 'Downloading assets ({complete}/{total}) …',
+        description: 'Appears when loading project assets from a project on a remote website',
+        id: 'tw.loader.downloadingAssets'
+    },
+    loadingAssets: {
+        defaultMessage: 'Loading assets ({complete}/{total}) …',
+        description: 'Appears when loading project assets from a project file on the user\'s computer',
+        id: 'tw.loader.loadingAssets'
+    }
+});
+
+// Because progress events are fired so often during the very performance-critical loading
+// process and React updates are very slow, we bypass React for updating the progress bar.
+
 class LoaderComponent extends React.Component {
     constructor (props) {
         super(props);
-        this.state = {
-            messageNumber: this.chooseRandomMessage()
-        };
+        bindAll(this, [
+            'handleAssetProgress',
+            'handleProjectLoaded',
+            'barInnerRef',
+            'messageRef'
+        ]);
+        this.barInnerEl = null;
+        this.messageEl = null;
+        this.ignoreProgress = false;
     }
     componentDidMount () {
-        // Start an interval to choose a new message every 5 seconds
-        this.intervalId = setInterval(() => {
-            this.setState({messageNumber: this.chooseRandomMessage()});
-        }, 5000);
+        this.handleAssetProgress(
+            this.props.vm.runtime.finishedAssetRequests,
+            this.props.vm.runtime.totalAssetRequests
+        );
+        this.props.vm.on('ASSET_PROGRESS', this.handleAssetProgress);
+        this.props.vm.runtime.on('PROJECT_LOADED', this.handleProjectLoaded);
     }
     componentWillUnmount () {
-        clearInterval(this.intervalId);
+        this.props.vm.off('ASSET_PROGRESS', this.handleAssetProgress);
+        this.props.vm.runtime.off('PROJECT_LOADED', this.handleProjectLoaded);
     }
-    chooseRandomMessage () {
-        let messageNumber;
-        const sum = messages.reduce((acc, m) => acc + m.weight, 0);
-        let rand = sum * Math.random();
-        for (let i = 0; i < messages.length; i++) {
-            rand -= messages[i].weight;
-            if (rand <= 0) {
-                messageNumber = i;
-                break;
-            }
+    handleAssetProgress (finished, total) {
+        if (this.ignoreProgress || !this.barInnerEl || !this.messageEl) {
+            return;
         }
-        return messageNumber;
+
+        if (total === 0) {
+            // Started loading a new project.
+            this.barInnerEl.style.width = '0';
+            this.messageEl.textContent = this.props.intl.formatMessage(messages.projectData);
+        } else {
+            this.barInnerEl.style.width = `${finished / total * 100}%`;
+            const message = this.props.isRemote ? messages.downloadingAssets : messages.loadingAssets;
+            this.messageEl.textContent = this.props.intl.formatMessage(message, {
+                complete: finished,
+                total
+            });
+        }
+    }
+    handleProjectLoaded () {
+        if (this.ignoreProgress || !this.barInnerEl || !this.messageEl) {
+            return;
+        }
+
+        this.ignoreProgress = true;
+        this.props.vm.runtime.resetProgress();
+    }
+    barInnerRef (barInner) {
+        this.barInnerEl = barInner;
+    }
+    messageRef (message) {
+        this.messageEl = message;
     }
     render () {
         return (
@@ -157,33 +117,34 @@ class LoaderComponent extends React.Component {
                         <img
                             className={styles.topBlock}
                             src={topBlock}
+                            draggable={false}
                         />
                         <img
                             className={styles.middleBlock}
                             src={middleBlock}
+                            draggable={false}
                         />
                         <img
                             className={styles.bottomBlock}
                             src={bottomBlock}
+                            draggable={false}
                         />
                     </div>
+
                     <div className={styles.title}>
                         {mainMessages[this.props.messageId]}
                     </div>
-                    <div className={styles.messageContainerOuter}>
+
+                    <div
+                        className={styles.message}
+                        ref={this.messageRef}
+                    />
+
+                    <div className={styles.barOuter}>
                         <div
-                            className={styles.messageContainerInner}
-                            style={{transform: `translate(0, -${this.state.messageNumber * 25}px)`}}
-                        >
-                            {messages.map((m, i) => (
-                                <div
-                                    className={styles.message}
-                                    key={i}
-                                >
-                                    {m.message}
-                                </div>
-                            ))}
-                        </div>
+                            className={styles.barInner}
+                            ref={this.barInnerRef}
+                        />
                     </div>
                 </div>
             </div>
@@ -192,12 +153,35 @@ class LoaderComponent extends React.Component {
 }
 
 LoaderComponent.propTypes = {
+    intl: intlShape,
     isFullScreen: PropTypes.bool,
-    messageId: PropTypes.string
+    isRemote: PropTypes.bool,
+    messageId: PropTypes.string,
+    vm: PropTypes.shape({
+        on: PropTypes.func,
+        off: PropTypes.func,
+        runtime: PropTypes.shape({
+            totalAssetRequests: PropTypes.number,
+            finishedAssetRequests: PropTypes.number,
+            resetProgress: PropTypes.func,
+            on: PropTypes.func,
+            off: PropTypes.func
+        })
+    })
 };
 LoaderComponent.defaultProps = {
     isFullScreen: false,
     messageId: 'gui.loader.headline'
 };
 
-export default LoaderComponent;
+const mapStateToProps = state => ({
+    isRemote: getIsLoadingWithId(state.scratchGui.projectState.loadingState),
+    vm: state.scratchGui.vm
+});
+
+const mapDispatchToProps = () => ({});
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(injectIntl(LoaderComponent));

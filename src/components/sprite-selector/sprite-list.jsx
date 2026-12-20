@@ -94,8 +94,6 @@ const SpriteList = function (props) {
                                 onDeleteButtonClick={onDeleteSprite}
                                 onDuplicateButtonClick={onDuplicateSprite}
                                 onExportButtonClick={onExportSprite}
-                                withDeleteConfirmation
-                                deleteConfirmationModalPosition={'left'}
                             />
                         </SortableAsset>
                     );
@@ -123,7 +121,7 @@ SpriteList.propTypes = {
             rotationCenterX: PropTypes.number.isRequired,
             rotationCenterY: PropTypes.number.isRequired
         }),
-        name: PropTypes.string.isRequired,
+        name: PropTypes.any, // modified by folders addon
         order: PropTypes.number.isRequired
     })),
     onAddSortable: PropTypes.func,

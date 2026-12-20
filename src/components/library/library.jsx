@@ -10,7 +10,9 @@ import Divider from '../divider/divider.jsx';
 import Filter from '../filter/filter.jsx';
 import TagButton from '../../containers/tag-button.jsx';
 import Spinner from '../spinner/spinner.jsx';
-import {CATEGORIES} from '../../../src/lib/libraries/decks/index.jsx';
+import Separator from '../tw-extension-separator/separator.jsx';
+import RemovedTrademarks from '../tw-removed-trademarks/removed-trademarks.jsx';
+import {APP_NAME} from '../../lib/brand.js';
 
 import styles from './library.css';
 
@@ -24,28 +26,6 @@ const messages = defineMessages({
         id: 'gui.library.allTag',
         defaultMessage: 'All',
         description: 'Label for library tag to revert to all items after filtering by tag.'
-    },
-    // Strings here need to be defined statically
-    // https://formatjs.io/docs/getting-started/message-declaration/#pre-declaring-using-definemessage-for-later-consumption-less-recommended
-    [CATEGORIES.gettingStarted]: {
-        id: `gui.library.gettingStarted`,
-        defaultMessage: 'Getting Started',
-        description: 'Label for getting started category'
-    },
-    [CATEGORIES.basics]: {
-        id: `gui.library.basics`,
-        defaultMessage: 'Basics',
-        description: 'Label for basics category'
-    },
-    [CATEGORIES.intermediate]: {
-        id: `gui.library.intermediate`,
-        defaultMessage: 'Intermediate',
-        description: 'Label for intermediate category'
-    },
-    [CATEGORIES.prompts]: {
-        id: `gui.library.prompts`,
-        defaultMessage: 'Prompts',
-        description: 'Label for prompts category'
     }
 });
 
@@ -63,20 +43,27 @@ class LibraryComponent extends React.Component {
             'handleMouseLeave',
             'handlePlayingEnd',
             'handleSelect',
+            'handleFavorite',
             'handleTagClick',
             'setFilteredDataRef'
         ]);
+        const favorites = this.readFavoritesFromStorage();
         this.state = {
             playingItem: null,
             filterQuery: '',
             selectedTag: ALL_TAG.tag,
-            loaded: false
+            canDisplay: false,
+            favorites,
+            initialFavorites: favorites
         };
     }
     componentDidMount () {
-        // Allow the spinner to display before loading the content
+        // Rendering all the items in the library can take a bit, so we'll always
+        // show one frame with a loading spinner.
         setTimeout(() => {
-            this.setState({loaded: true});
+            this.setState({
+                canDisplay: true
+            });
         });
         if (this.props.setStopHandler) this.props.setStopHandler(this.handlePlayingEnd);
     }
@@ -85,11 +72,44 @@ class LibraryComponent extends React.Component {
             prevState.selectedTag !== this.state.selectedTag) {
             this.scrollToTop();
         }
+
+        if (this.state.favorites !== prevState.favorites) {
+            try {
+                localStorage.setItem(this.getFavoriteStorageKey(), JSON.stringify(this.state.favorites));
+            } catch (error) {
+                // ignore
+            }
+        }
     }
     handleSelect (id) {
         this.handleClose();
-        this.props.onItemSelected(this.getFilteredData()
-            .find(item => this.constructKey(item) === id));
+        this.props.onItemSelected(this.getFilteredData()[id]);
+    }
+    readFavoritesFromStorage () {
+        let data;
+        try {
+            data = JSON.parse(localStorage.getItem(this.getFavoriteStorageKey()));
+        } catch (error) {
+            // ignore
+        }
+        if (!Array.isArray(data)) {
+            data = [];
+        }
+        return data;
+    }
+    getFavoriteStorageKey () {
+        return `tw:library-favorites:${this.props.id}`;
+    }
+    handleFavorite (id) {
+        const data = this.getFilteredData()[id];
+        const key = data[this.props.persistableKey];
+        this.setState(oldState => ({
+            favorites: oldState.favorites.includes(key) ? (
+                oldState.favorites.filter(i => i !== key)
+            ) : (
+                [...oldState.favorites, key]
+            )
+        }));
     }
     handleClose () {
         this.props.onRequestClose();
@@ -101,8 +121,7 @@ class LibraryComponent extends React.Component {
                 selectedTag: tag.toLowerCase()
             });
         } else {
-            this.props.onItemMouseLeave((this.getFilteredData()
-                .find(item => this.constructKey(item) === this.state.playingItem)));
+            this.props.onItemMouseLeave(this.getFilteredData()[[this.state.playingItem]]);
             this.setState({
                 filterQuery: '',
                 playingItem: null,
@@ -113,8 +132,7 @@ class LibraryComponent extends React.Component {
     handleMouseEnter (id) {
         // don't restart if mouse over already playing item
         if (this.props.onItemMouseEnter && this.state.playingItem !== id) {
-            this.props.onItemMouseEnter(this.getFilteredData()
-                .find(item => this.constructKey(item) === id));
+            this.props.onItemMouseEnter(this.getFilteredData()[id]);
             this.setState({
                 playingItem: id
             });
@@ -122,8 +140,7 @@ class LibraryComponent extends React.Component {
     }
     handleMouseLeave (id) {
         if (this.props.onItemMouseLeave) {
-            this.props.onItemMouseLeave(this.getFilteredData()
-                .find(item => this.constructKey(item) === id));
+            this.props.onItemMouseLeave(this.getFilteredData()[id]);
             this.setState({
                 playingItem: null
             });
@@ -143,8 +160,7 @@ class LibraryComponent extends React.Component {
                 selectedTag: ALL_TAG.tag
             });
         } else {
-            this.props.onItemMouseLeave(this.getFilteredData()
-                .find(item => this.constructKey(item) === this.state.playingItem));
+            this.props.onItemMouseLeave(this.getFilteredData()[[this.state.playingItem]]);
             this.setState({
                 filterQuery: event.target.value,
                 playingItem: null,
@@ -156,31 +172,79 @@ class LibraryComponent extends React.Component {
         this.setState({filterQuery: ''});
     }
     getFilteredData () {
-        if (this.state.selectedTag === ALL_TAG.tag) {
-            if (!this.state.filterQuery) return this.props.data;
-            return this.props.data.filter(dataItem => (
-                (dataItem.tags || [])
-                    // Second argument to map sets `this`
-                    .map(String.prototype.toLowerCase.call, String.prototype.toLowerCase)
-                    .concat(dataItem.name ?
-                        (typeof dataItem.name === 'string' ?
-                        // Use the name if it is a string, else use formatMessage to get the translated name
-                            dataItem.name : this.props.intl.formatMessage(dataItem.name.props)
-                        ).toLowerCase() :
-                        null)
-                    .join('\n') // unlikely to partially match newlines
-                    .indexOf(this.state.filterQuery.toLowerCase()) !== -1
+        // When no filtering, favorites get their own section
+        if (this.state.selectedTag === 'all' && !this.state.filterQuery) {
+            const favoriteItems = this.props.data
+                .filter(dataItem => (
+                    this.state.initialFavorites.includes(dataItem[this.props.persistableKey])
+                ))
+                .map(dataItem => ({
+                    ...dataItem,
+                    key: `favorite-${dataItem[this.props.persistableKey]}`
+                }));
+
+            if (favoriteItems.length) {
+                favoriteItems.push('---');
+            }
+
+            return [
+                ...favoriteItems,
+                ...this.props.data
+            ];
+        }
+
+        // When filtering, favorites are just listed first, not in a separate section.
+        const favoriteItems = [];
+        const nonFavoriteItems = [];
+        for (const dataItem of this.props.data) {
+            if (dataItem === '---') {
+                // ignore
+            } else if (this.state.initialFavorites.includes(dataItem[this.props.persistableKey])) {
+                favoriteItems.push(dataItem);
+            } else {
+                nonFavoriteItems.push(dataItem);
+            }
+        }
+
+        let filteredItems = favoriteItems.concat(nonFavoriteItems);
+
+        if (this.state.selectedTag !== 'all') {
+            filteredItems = filteredItems.filter(dataItem => (
+                dataItem.tags &&
+                dataItem.tags.map(i => i.toLowerCase()).includes(this.state.selectedTag)
             ));
         }
-        return this.props.data.filter(dataItem => (
-            dataItem.tags &&
-            dataItem.tags
-                .map(String.prototype.toLowerCase.call, String.prototype.toLowerCase)
-                .indexOf(this.state.selectedTag) !== -1
-        ));
-    }
-    constructKey (data) {
-        return typeof data.name === 'string' ? data.name : data.rawURL;
+
+        if (this.state.filterQuery) {
+            filteredItems = filteredItems.filter(dataItem => {
+                const search = [...dataItem.tags];
+                if (dataItem.name) {
+                    // Use the name if it is a string, else use formatMessage to get the translated name
+                    if (typeof dataItem.name === 'string') {
+                        search.push(dataItem.name);
+                    } else {
+                        search.push(this.props.intl.formatMessage(dataItem.name.props, {
+                            APP_NAME
+                        }));
+                    }
+                }
+                if (dataItem.description) {
+                    if (typeof dataItem.description === 'string') {
+                        search.push(dataItem.description);
+                    } else {
+                        search.push(this.props.intl.formatMessage(dataItem.description.props, {
+                            APP_NAME
+                        }));
+                    }
+                }
+                return search
+                    .join('\n')
+                    .toLowerCase()
+                    .includes(this.state.filterQuery.toLowerCase());
+            });
+        }
+
+        return filteredItems;
     }
     scrollToTop () {
         this.filteredDataRef.scrollTop = 0;
@@ -188,63 +252,8 @@ class LibraryComponent extends React.Component {
     setFilteredDataRef (ref) {
         this.filteredDataRef = ref;
     }
-    renderElement (data) {
-        const key = this.constructKey(data);
-        return (<LibraryItem
-            bluetoothRequired={data.bluetoothRequired}
-            collaborator={data.collaborator}
-            customExtension={data.customExtension}
-            customExtensionBadge={data.customExtensionBadge}
-            customExtensionColor={data.customExtensionColor}
-            description={data.description}
-            disabled={data.disabled}
-            extensionId={data.extensionId}
-            featured={data.featured}
-            hidden={data.hidden}
-            iconMd5={data.costumes ? data.costumes[0].md5ext : data.md5ext}
-            iconRawURL={data.rawURL}
-            icons={data.costumes}
-            id={key}
-            insetIconURL={data.insetIconURL}
-            internetConnectionRequired={data.internetConnectionRequired}
-            isPlaying={this.state.playingItem === key}
-            key={key}
-            name={data.name}
-            showPlayButton={this.props.showPlayButton}
-            onMouseEnter={this.handleMouseEnter}
-            onMouseLeave={this.handleMouseLeave}
-            onSelect={this.handleSelect}
-        />);
-    }
-    renderData (data) {
-        if (this.state.selectedTag !== ALL_TAG.tag || !this.props.withCategories) {
-            return data.map(item => this.renderElement(item));
-        }
-
-        const dataByCategory = Object.groupBy(data, el => el.category);
-        const categoriesOrder = Object.values(CATEGORIES);
-
-        return Object.entries(dataByCategory)
-            .sort(([key1], [key2]) => categoriesOrder.indexOf(key1) - categoriesOrder.indexOf(key2))
-            .map(([key, values]) =>
-                (<div
-                    key={key}
-                    className={styles.libraryCategory}
-                >
-                    {key === 'undefined' ?
-                        null :
-                        <span className={styles.libraryCategoryTitle}>
-                            {this.props.intl.formatMessage(messages[key])}
-                        </span>
-                    }
-                    <div
-                        className={styles.libraryCategoryItems}
-                    >
-                        {values.map(item => this.renderElement(item))}
-                    </div>
-                </div>));
-    }
     render () {
+        const filteredData = this.state.canDisplay && this.props.data && this.getFilteredData();
         return (
             <Modal
                 fullScreen
@@ -295,7 +304,54 @@ class LibraryComponent extends React.Component {
                     })}
                     ref={this.setFilteredDataRef}
                 >
-                    {this.state.loaded ? this.renderData(this.getFilteredData()) : (
+                    {filteredData && this.getFilteredData().map((dataItem, index) => (
+                        dataItem === '---' ? (
+                            <Separator key={index} />
+                        ) : (
+                            <LibraryItem
+                                bluetoothRequired={dataItem.bluetoothRequired}
+                                collaborator={dataItem.collaborator}
+                                description={dataItem.description}
+                                disabled={dataItem.disabled}
+                                extensionId={dataItem.extensionId}
+                                href={dataItem.href}
+                                featured={dataItem.featured}
+                                hidden={dataItem.hidden}
+                                iconMd5={dataItem.costumes ? dataItem.costumes[0].md5ext : dataItem.md5ext}
+                                iconRawURL={dataItem.rawURL}
+                                icons={dataItem.costumes}
+                                id={index}
+                                incompatibleWithScratch={dataItem.incompatibleWithScratch}
+                                favorite={this.state.favorites.includes(dataItem[this.props.persistableKey])}
+                                onFavorite={this.handleFavorite}
+                                insetIconURL={dataItem.insetIconURL}
+                                internetConnectionRequired={dataItem.internetConnectionRequired}
+                                isPlaying={this.state.playingItem === index}
+                                key={dataItem.key || (
+                                    typeof dataItem.name === 'string' ?
+                                        dataItem.name :
+                                        dataItem.rawURL
+                                )}
+                                name={dataItem.name}
+                                credits={dataItem.credits}
+                                samples={dataItem.samples}
+                                docsURI={dataItem.docsURI}
+                                showPlayButton={this.props.showPlayButton}
+                                onMouseEnter={this.handleMouseEnter}
+                                onMouseLeave={this.handleMouseLeave}
+                                onSelect={this.handleSelect}
+                            />
+                        )
+                    ))}
+                    {filteredData && this.props.removedTrademarks && (
+                        <React.Fragment>
+                            {filteredData.length > 0 && (
+                                <Separator />
+                            )}
+                            <RemovedTrademarks />
+                        </React.Fragment>
+                    )}
+                    {!filteredData && (
                         <div className={styles.spinnerWrapper}>
                             <Spinner
                                 large
@@ -310,23 +366,25 @@ class LibraryComponent extends React.Component {
 }
 
 LibraryComponent.propTypes = {
-    data: PropTypes.arrayOf(
-        /* eslint-disable react/no-unused-prop-types, lines-around-comment */
-        // An item in the library
-        PropTypes.shape({
-            // @todo remove md5/rawURL prop from library, refactor to use storage
-            md5: PropTypes.string,
-            name: PropTypes.oneOfType([
-                PropTypes.string,
-                PropTypes.node
-            ]),
-            rawURL: PropTypes.string
-        })
-        /* eslint-enable react/no-unused-prop-types, lines-around-comment */
-    ),
+    data: PropTypes.oneOfType([
+        PropTypes.arrayOf(PropTypes.oneOfType([
+            // An item in the library
+            PropTypes.shape({
+                // @todo remove md5/rawURL prop from library, refactor to use storage
+                md5: PropTypes.string,
+                name: PropTypes.oneOfType([
+                    PropTypes.string,
+                    PropTypes.node
+                ]),
+                rawURL: PropTypes.string
+            }),
+            PropTypes.string
+        ])),
+        PropTypes.instanceOf(Promise)
+    ]),
     filterable: PropTypes.bool,
-    withCategories: PropTypes.bool,
     id: PropTypes.string.isRequired,
+    persistableKey: PropTypes.string,
     intl: intlShape.isRequired,
     onItemMouseEnter: PropTypes.func,
     onItemMouseLeave: PropTypes.func,
@@ -335,13 +393,14 @@ LibraryComponent.propTypes = {
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),
-    title: PropTypes.string.isRequired
+    title: PropTypes.string.isRequired,
+    removedTrademarks: PropTypes.bool
 };
 
 LibraryComponent.defaultProps = {
     filterable: true,
+    persistableKey: 'name',
     showPlayButton: false
 };
 
 export default injectIntl(LibraryComponent);
-

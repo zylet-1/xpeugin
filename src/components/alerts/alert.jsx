@@ -46,6 +46,7 @@ const AlertComponent = ({
                     <img
                         className={styles.alertIcon}
                         src={iconURL}
+                        draggable={false}
                     />
                 )}
             </div>
@@ -53,9 +54,9 @@ const AlertComponent = ({
         <div className={styles.alertMessage}>
             {extensionName ? (
                 <FormattedMessage
-                    defaultMessage="Scratch lost connection to {extensionName}."
+                    defaultMessage="Lost connection to {extensionName}."
                     description="Message indicating that an extension peripheral has been disconnected"
-                    id="gui.alerts.lostPeripheralConnection"
+                    id="tw.alerts.lostPeripheralConnection"
                     values={{
                         extensionName: (
                             `${extensionName}`
@@ -128,7 +129,7 @@ AlertComponent.propTypes = {
     onDownload: PropTypes.func,
     onReconnect: PropTypes.func,
     onSaveNow: PropTypes.func,
-    showDownload: PropTypes.func,
+    showDownload: PropTypes.bool,
     showReconnect: PropTypes.bool,
     showSaveNow: PropTypes.bool
 };

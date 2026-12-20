@@ -17,8 +17,8 @@ import styles from './sprite-info.css';
 
 import xIcon from './icon--x.svg';
 import yIcon from './icon--y.svg';
-import showIcon from './icon--show.svg';
-import hideIcon from './icon--hide.svg';
+import showIcon from '!!../../lib/tw-recolor/build!./icon--show.svg';
+import hideIcon from '!!../../lib/tw-recolor/build!./icon--hide.svg';
 import ToggleButtons from '../toggle-buttons/toggle-buttons.jsx';
 
 const BufferedInput = BufferedInputHOC(Input);
@@ -105,12 +105,13 @@ class SpriteInfo extends React.Component {
         const xPosition = (
             <div className={styles.group}>
                 {
-                    (stageSize === STAGE_DISPLAY_SIZES.large) ?
+                    (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
                         <div className={styles.iconWrapper}>
                             <img
                                 aria-hidden="true"
                                 className={classNames(styles.xIcon, styles.icon)}
                                 src={xIcon}
+                                draggable={false}
                             />
                         </div> :
                         null
@@ -121,7 +122,7 @@ class SpriteInfo extends React.Component {
                         disabled={this.props.disabled}
                         placeholder="x"
                         tabIndex="0"
-                        type="text"
+                        type="number"
                         value={this.props.disabled ? '' : Math.round(this.props.x)}
                         onSubmit={this.props.onChangeX}
                     />
@@ -132,12 +133,13 @@ class SpriteInfo extends React.Component {
         const yPosition = (
             <div className={styles.group}>
                 {
-                    (stageSize === STAGE_DISPLAY_SIZES.large) ?
+                    (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
                         <div className={styles.iconWrapper}>
                             <img
                                 aria-hidden="true"
                                 className={classNames(styles.yIcon, styles.icon)}
                                 src={yIcon}
+                                draggable={false}
                             />
                         </div> :
                         null
@@ -148,7 +150,7 @@ class SpriteInfo extends React.Component {
                         disabled={this.props.disabled}
                         placeholder="y"
                         tabIndex="0"
-                        type="text"
+                        type="number"
                         value={this.props.disabled ? '' : Math.round(this.props.y)}
                         onSubmit={this.props.onChangeY}
                     />
@@ -189,7 +191,7 @@ class SpriteInfo extends React.Component {
                 <div className={classNames(styles.row, styles.rowSecondary)}>
                     <div className={labelAbove ? styles.column : styles.group}>
                         {
-                            stageSize === STAGE_DISPLAY_SIZES.large ?
+                            stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large ?
                                 <Label
                                     secondary
                                     text={showLabel}
@@ -225,7 +227,7 @@ class SpriteInfo extends React.Component {
                                 disabled={this.props.disabled}
                                 label={sizeLabel}
                                 tabIndex="0"
-                                type="text"
+                                type="number"
                                 value={this.props.disabled ? '' : Math.round(this.props.size)}
                                 onSubmit={this.props.onChangeSize}
                             />

@@ -6,6 +6,7 @@ import {FormattedMessage} from 'react-intl';
 
 import styles from './monitor.css';
 import {List} from 'react-virtualized';
+import {safeStringify} from '../../lib/tw-safe-stringify.js';
 
 class ListMonitorScroller extends React.Component {
     constructor (props) {
@@ -71,27 +72,43 @@ class ListMonitorScroller extends React.Component {
                         </div>
 
                     ) : (
-                        <div className={styles.valueInner}>{this.props.values[index]}</div>
+                        <div className={styles.valueInner}>
+                            {safeStringify(this.props.values[index])}
+                        </div>
                     )}
                 </div>
             </div>
         );
     }
     render () {
-        const {height, values, width, activeIndex, activeValue} = this.props;
+        const {
+            height,
+            values,
+            width,
+            activeIndex,
+            activeValue,
+            categoryColor,
+            draggable,
+            onRowsRendered,
+            version
+        } = this.props;
         // Keep the active index in view if defined, else must be undefined for List component
-        const scrollToIndex = activeIndex === null ? undefined : activeIndex; /* eslint-disable-line no-undefined */
+        const scrollToIndex = activeIndex === null ? undefined : activeIndex;
         return (
             <List
                 activeIndex={activeIndex}
                 activeValue={activeValue}
-                height={(height) - 44 /* Header/footer size, approx */}
+                categoryColor={categoryColor}
+                draggable={draggable}
+                height={(height) - 42 /* Header/footer size, approx */}
                 noRowsRenderer={this.noRowsRenderer}
+                onRowsRendered={onRowsRendered}
                 rowCount={values.length}
                 rowHeight={24 /* Row size is same for all rows */}
                 rowRenderer={this.rowRenderer}
-                scrollToIndex={scrollToIndex} /* eslint-disable-line no-undefined */
+                scrollToIndex={scrollToIndex}
                 values={values}
+                version={version}
                 width={width}
             />
         );
@@ -113,10 +130,12 @@ ListMonitorScroller.propTypes = {
     onInput: PropTypes.func,
     onKeyPress: PropTypes.func,
     onRemove: PropTypes.func,
+    onRowsRendered: PropTypes.func,
     values: PropTypes.arrayOf(PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number
     ])),
+    version: PropTypes.number,
     width: PropTypes.number
 };
 export default ListMonitorScroller;

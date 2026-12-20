@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -8,16 +9,19 @@ import Box from '../box/box.jsx';
 import Button from '../button/button.jsx';
 import ToggleButtons from '../toggle-buttons/toggle-buttons.jsx';
 import Controls from '../../containers/controls.jsx';
-import {getStageDimensions} from '../../lib/screen-utils';
-import {STAGE_SIZE_MODES} from '../../lib/layout-constants';
+import {getStageDimensions, getMinWidth} from '../../lib/screen-utils';
+import {STAGE_DISPLAY_SIZES, STAGE_SIZE_MODES} from '../../lib/layout-constants';
 
 import fullScreenIcon from './icon--fullscreen.svg';
-import largeStageIcon from './icon--large-stage.svg';
-import smallStageIcon from './icon--small-stage.svg';
 import unFullScreenIcon from './icon--unfullscreen.svg';
+import largeStageIcon from '!!../../lib/tw-recolor/build!./icon--large-stage.svg';
+import smallStageIcon from '!!../../lib/tw-recolor/build!./icon--small-stage.svg';
+import fullStageIcon from '!!../../lib/tw-recolor/build!./icon--full-stage.svg';
+import settingsIcon from './icon--settings.svg';
 
-import scratchLogo from '../menu-bar/xpeugin-logo.svg';
 import styles from './stage-header.css';
+
+import FullscreenAPI from '../../lib/tw-fullscreen-api';
 
 const messages = defineMessages({
     largeStageSizeMessage: {
@@ -31,11 +35,16 @@ const messages = defineMessages({
         id: 'gui.stageHeader.stageSizeSmall'
     },
     fullStageSizeMessage: {
+        defaultMessage: 'Switch to full stage',
+        description: 'Button to change stage size to its full size',
+        id: 'tw.stageHeader.full'
+    },
+    fullScreenMessage: {
         defaultMessage: 'Enter full screen mode',
         description: 'Button to change stage size to full screen',
         id: 'gui.stageHeader.stageSizeFull'
     },
-    unFullStageSizeMessage: {
+    unFullScreenMessage: {
         defaultMessage: 'Exit full screen mode',
         description: 'Button to get out of full screen mode',
         id: 'gui.stageHeader.stageSizeUnFull'
@@ -44,49 +53,65 @@ const messages = defineMessages({
         defaultMessage: 'Full Screen Control',
         description: 'Button to enter/exit full screen mode',
         id: 'gui.stageHeader.fullscreenControl'
+    },
+    openSettingsMessage: {
+        defaultMessage: 'Open advanced settings',
+        description: 'Button to open advanced settings in embeds',
+        id: 'tw.openAdvanced'
     }
 });
 
+const enableSettingsButton = new URLSearchParams(location.search).has('settings-button');
+
 const StageHeaderComponent = function (props) {
     const {
+        customStageSize,
+        showFixedLargeSize,
         isFullScreen,
         isPlayerOnly,
         onKeyPress,
+        onSetStageFullScreen,
+        onSetStageUnFullScreen,
         onSetStageLarge,
         onSetStageSmall,
         onSetStageFull,
-        onSetStageUnFull,
-        showBranding,
+        onOpenSettings,
+        isEmbedded,
+        stageSize,
         stageSizeMode,
         vm
     } = props;
 
-    let header = null;
+    let header;
 
-    if (isFullScreen) {
-        const stageDimensions = getStageDimensions(null, true);
-        const stageButton = showBranding ? (
-            <div className={styles.embedScratchLogo}>
-                <a
-                    href="https://scratch.mit.edu"
-                    rel="noopener noreferrer"
-                    target="_blank"
+    const stageDimensions = getStageDimensions(stageSize, customStageSize, isFullScreen || isEmbedded);
+
+    if (isFullScreen || isEmbedded) {
+        const settingsButton = isEmbedded && enableSettingsButton ? (
+            <div className={classNames(styles.settingsButton, styles.unselectWrapper)}>
+                <Button
+                    className={styles.stageButton}
+                    onClick={onOpenSettings}
                 >
                     <img
-                        alt="Scratch"
-                        src={scratchLogo}
+                        alt={props.intl.formatMessage(messages.openSettingsMessage)}
+                        className={styles.stageButtonIcon}
+                        draggable={false}
+                        src={settingsIcon}
+                        title={props.intl.formatMessage(messages.openSettingsMessage)}
                     />
-                </a>
+                </Button>
             </div>
-        ) : (
+        ) : null;
+        const fullscreenButton = isFullScreen ? (
             <div className={styles.unselectWrapper}>
                 <Button
                     className={styles.stageButton}
-                    onClick={onSetStageUnFull}
+                    onClick={onSetStageUnFullScreen}
                     onKeyPress={onKeyPress}
                 >
                     <img
-                        alt={props.intl.formatMessage(messages.unFullStageSizeMessage)}
+                        alt={props.intl.formatMessage(messages.unFullScreenMessage)}
                         className={styles.stageButtonIcon}
                         draggable={false}
                         src={unFullScreenIcon}
@@ -94,15 +119,40 @@ const StageHeaderComponent = function (props) {
                     />
                 </Button>
             </div>
-        );
+        ) : FullscreenAPI.available() ? (
+            <div className={styles.unselectWrapper}>
+                <Button
+                    className={styles.stageButton}
+                    onClick={onSetStageFullScreen}
+                >
+                    <img
+                        alt={props.intl.formatMessage(messages.fullScreenMessage)}
+                        className={styles.stageButtonIcon}
+                        draggable={false}
+                        src={fullScreenIcon}
+                        title={props.intl.formatMessage(messages.fullscreenControl)}
+                    />
+                </Button>
+            </div>
+        ) : null;
         header = (
-            <Box className={styles.stageHeaderWrapperOverlay}>
+            <Box
+                className={classNames(styles.stageHeaderWrapperOverlay, {
+                    [styles.embedded]: isEmbedded
+                })}
+            >
                 <Box
                     className={styles.stageMenuWrapper}
                     style={{width: stageDimensions.width}}
                 >
                     <Controls vm={vm} />
-                    {stageButton}
+                    <div
+                        className={styles.fullscreenButtonsRow}
+                        key="fullscreen" // addons require the HTML element to be not be re-used by in-editor buttons
+                    >
+                        {settingsButton}
+                        {fullscreenButton}
+                    </div>
                 </Box>
             </Box>
         );
@@ -121,27 +171,46 @@ const StageHeaderComponent = function (props) {
                                 isSelected: stageSizeMode === STAGE_SIZE_MODES.small,
                                 title: props.intl.formatMessage(messages.smallStageSizeMessage)
                             },
+                            ...(showFixedLargeSize ? [
+                                {
+                                    handleClick: onSetStageLarge,
+                                    icon: largeStageIcon,
+                                    iconClassName: styles.stageButtonIcon,
+                                    isSelected: stageSizeMode === STAGE_SIZE_MODES.large,
+                                    title: props.intl.formatMessage(messages.largeStageSizeMessage)
+                                }
+                            ] : []),
                             {
-                                handleClick: onSetStageLarge,
-                                icon: largeStageIcon,
+                                handleClick: onSetStageFull,
+                                icon: showFixedLargeSize ? fullStageIcon : largeStageIcon,
                                 iconClassName: styles.stageButtonIcon,
-                                isSelected: stageSizeMode === STAGE_SIZE_MODES.large,
-                                title: props.intl.formatMessage(messages.largeStageSizeMessage)
+                                isSelected: stageSizeMode === STAGE_SIZE_MODES.full,
+                                title: props.intl.formatMessage(messages.fullStageSizeMessage)
                             }
                         ]}
                     />
                 </div>
             );
         header = (
-            <Box className={styles.stageHeaderWrapper}>
+            <Box
+                className={styles.stageHeaderWrapper}
+                // + 2 px because the stage will have 2 pixels of border around it
+                style={{minWidth: `${Math.max(stageDimensions.width, getMinWidth(stageSize)) + 2}px`}}
+            >
                 <Box className={styles.stageMenuWrapper}>
-                    <Controls vm={vm} />
-                    <div className={styles.stageSizeRow}>
+                    <Controls
+                        vm={vm}
+                        isSmall={stageSizeMode === STAGE_SIZE_MODES.small}
+                    />
+                    <div
+                        className={styles.stageSizeRow}
+                        key="editor" // addons require the HTML element to be not be re-used by in-editor buttons
+                    >
                         {stageControls}
                         <div>
                             <Button
                                 className={styles.stageButton}
-                                onClick={onSetStageFull}
+                                onClick={onSetStageFullScreen}
                             >
                                 <img
                                     alt={props.intl.formatMessage(messages.fullStageSizeMessage)}
@@ -168,14 +237,22 @@ const mapStateToProps = state => ({
 
 StageHeaderComponent.propTypes = {
     intl: intlShape,
+    customStageSize: PropTypes.shape({
+        width: PropTypes.number,
+        height: PropTypes.number
+    }),
+    showFixedLargeSize: PropTypes.bool,
     isFullScreen: PropTypes.bool.isRequired,
     isPlayerOnly: PropTypes.bool.isRequired,
     onKeyPress: PropTypes.func.isRequired,
-    onSetStageFull: PropTypes.func.isRequired,
+    onSetStageFullScreen: PropTypes.func.isRequired,
+    onSetStageUnFullScreen: PropTypes.func.isRequired,
     onSetStageLarge: PropTypes.func.isRequired,
     onSetStageSmall: PropTypes.func.isRequired,
-    onSetStageUnFull: PropTypes.func.isRequired,
-    showBranding: PropTypes.bool.isRequired,
+    onSetStageFull: PropTypes.func.isRequired,
+    onOpenSettings: PropTypes.func.isRequired,
+    isEmbedded: PropTypes.bool.isRequired,
+    stageSize: PropTypes.oneOf(Object.keys(STAGE_DISPLAY_SIZES)),
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
     vm: PropTypes.instanceOf(VM).isRequired
 };

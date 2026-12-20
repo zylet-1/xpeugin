@@ -8,7 +8,6 @@ import MediaQuery from 'react-responsive';
 import {Tab, Tabs, TabList, TabPanel} from 'react-tabs';
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
 import CostumeTab from '../../containers/costume-tab.jsx';
@@ -18,30 +17,38 @@ import StageWrapper from '../../containers/stage-wrapper.jsx';
 import Loader from '../loader/loader.jsx';
 import Box from '../box/box.jsx';
 import MenuBar from '../menu-bar/menu-bar.jsx';
-import HomeScreen from '../home-screen/home-screen.jsx';
 import CostumeLibrary from '../../containers/costume-library.jsx';
 import BackdropLibrary from '../../containers/backdrop-library.jsx';
 import Watermark from '../../containers/watermark.jsx';
 
 import Backpack from '../../containers/backpack.jsx';
-import WebGlModal from '../../containers/webgl-modal.jsx';
+import BrowserModal from '../browser-modal/browser-modal.jsx';
 import TipsLibrary from '../../containers/tips-library.jsx';
 import Cards from '../../containers/cards.jsx';
 import Alerts from '../../containers/alerts.jsx';
 import DragLayer from '../../containers/drag-layer.jsx';
 import ConnectionModal from '../../containers/connection-modal.jsx';
 import TelemetryModal from '../telemetry-modal/telemetry-modal.jsx';
+import TWUsernameModal from '../../containers/tw-username-modal.jsx';
+import TWSettingsModal from '../../containers/tw-settings-modal.jsx';
+import TWSecurityManager from '../../containers/tw-security-manager.jsx';
+import TWCustomExtensionModal from '../../containers/tw-custom-extension-modal.jsx';
+import TWRestorePointManager from '../../containers/tw-restore-point-manager.jsx';
+import TWFontsModal from '../../containers/tw-fonts-modal.jsx';
+import TWUnknownPlatformModal from '../../containers/tw-unknown-platform-modal.jsx';
+import TWInvalidProjectModal from '../../containers/tw-invalid-project-modal.jsx';
 
-import layout, {STAGE_SIZE_MODES} from '../../lib/layout-constants';
+import {STAGE_SIZE_MODES, FIXED_WIDTH, UNCONSTRAINED_NON_STAGE_WIDTH} from '../../lib/layout-constants';
 import {resolveStageSize} from '../../lib/screen-utils';
-import {themeMap} from '../../lib/themes';
+import {Theme} from '../../lib/themes';
+
+import {isRendererSupported, isBrowserSupported} from '../../lib/tw-environment-support-prober';
 
 import styles from './gui.css';
 import addExtensionIcon from './icon--extensions.svg';
-import codeIcon from './icon--code.svg';
-import costumesIcon from './icon--costumes.svg';
-import soundsIcon from './icon--sounds.svg';
-import DebugModal from '../debug-modal/debug-modal.jsx';
+import codeIcon from '!!../../lib/tw-recolor/build!./icon--code.svg';
+import costumesIcon from '!!../../lib/tw-recolor/build!./icon--costumes.svg';
+import soundsIcon from '!!../../lib/tw-recolor/build!./icon--sounds.svg';
 
 const messages = defineMessages({
     addExtension: {
@@ -51,9 +58,18 @@ const messages = defineMessages({
     }
 });
 
-// Cache this value to only retrieve it once the first time.
-// Assume that it doesn't change for a session.
-let isRendererSupported = null;
+const getFullscreenBackgroundColor = () => {
+    const params = new URLSearchParams(location.search);
+    if (params.has('fullscreen-background')) {
+        return params.get('fullscreen-background');
+    }
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return '#111';
+    }
+    return 'white';
+};
+
+const fullscreenBackgroundColor = getFullscreenBackgroundColor();
 
 const GUIComponent = props => {
     const {
@@ -84,14 +100,16 @@ const GUIComponent = props => {
         connectionModalVisible,
         costumeLibraryVisible,
         costumesTabVisible,
-        debugModalVisible,
+        customStageSize,
         enableCommunity,
         intl,
         isCreating,
+        isEmbedded,
         isFullScreen,
         isPlayerOnly,
         isRtl,
         isShared,
+        isWindowFullScreen,
         isTelemetryEnabled,
         isTotallyNormal,
         loading,
@@ -100,6 +118,10 @@ const GUIComponent = props => {
         onClickAbout,
         onClickAccountNav,
         onCloseAccountNav,
+        onClickAddonSettings,
+        onClickDesktopSettings,
+        onClickNewWindow,
+        onClickPackager,
         onLogOut,
         onOpenRegistration,
         onToggleLoginOpen,
@@ -108,10 +130,10 @@ const GUIComponent = props => {
         onActivateTab,
         onClickLogo,
         onExtensionButtonClick,
+        onOpenCustomExtensionModal,
         onProjectTelemetryEvent,
         onRequestCloseBackdropLibrary,
         onRequestCloseCostumeLibrary,
-        onRequestCloseDebugModal,
         onRequestCloseTelemetryModal,
         onSeeCommunity,
         onShare,
@@ -120,13 +142,22 @@ const GUIComponent = props => {
         onTelemetryModalCancel,
         onTelemetryModalOptIn,
         onTelemetryModalOptOut,
+        securityManager,
         showComingSoon,
+        showOpenFilePicker,
+        showSaveFilePicker,
         soundsTabVisible,
         stageSizeMode,
         targetIsStage,
         telemetryModalVisible,
         theme,
         tipsLibraryVisible,
+        usernameModalVisible,
+        settingsModalVisible,
+        customExtensionModalVisible,
+        fontsModalVisible,
+        unknownPlatformModalVisible,
+        invalidProjectModalVisible,
         vm,
         ...componentProps
     } = omit(props, 'dispatch');
@@ -143,32 +174,66 @@ const GUIComponent = props => {
         tabSelected: classNames(tabStyles.reactTabsTabSelected, styles.isSelected)
     };
 
-    if (isRendererSupported === null) {
-        isRendererSupported = Renderer.isSupported();
-    }
+    const unconstrainedWidth = (
+        UNCONSTRAINED_NON_STAGE_WIDTH +
+        FIXED_WIDTH +
+        Math.max(0, customStageSize.width - FIXED_WIDTH)
+    );
+    return (<MediaQuery minWidth={unconstrainedWidth}>{isUnconstrained => {
+        const stageSize = resolveStageSize(stageSizeMode, isUnconstrained);
 
-    return (<MediaQuery minWidth={layout.fullSizeMinWidth}>{isFullSize => {
-        const stageSize = resolveStageSize(stageSizeMode, isFullSize);
+        const alwaysEnabledModals = (
+            <React.Fragment>
+                <TWSecurityManager securityManager={securityManager} />
+                <TWRestorePointManager />
+                {usernameModalVisible && <TWUsernameModal />}
+                {settingsModalVisible && <TWSettingsModal />}
+                {customExtensionModalVisible && <TWCustomExtensionModal />}
+                {fontsModalVisible && <TWFontsModal />}
+                {unknownPlatformModalVisible && <TWUnknownPlatformModal />}
+                {invalidProjectModalVisible && <TWInvalidProjectModal />}
+            </React.Fragment>
+        );
 
         return isPlayerOnly ? (
-            <StageWrapper
-                isFullScreen={isFullScreen}
-                isRendererSupported={isRendererSupported}
-                isRtl={isRtl}
-                loading={loading}
-                stageSize={STAGE_SIZE_MODES.large}
-                vm={vm}
-            >
-                {alertsVisible ? (
-                    <Alerts className={styles.alertsContainer} />
+            <React.Fragment>
+                {/* TW: When the window is fullscreen, use an element to display the background color */}
+                {/* The default color for transparency is inconsistent between browsers and there isn't an existing */}
+                {/* element for us to style that fills the entire screen. */}
+                {isWindowFullScreen ? (
+                    <div
+                        className={styles.fullscreenBackground}
+                        style={{
+                            backgroundColor: fullscreenBackgroundColor
+                        }}
+                    />
                 ) : null}
-            </StageWrapper>
+                <StageWrapper
+                    isFullScreen={isFullScreen}
+                    isEmbedded={isEmbedded}
+                    isRendererSupported={isRendererSupported()}
+                    isRtl={isRtl}
+                    loading={loading}
+                    stageSize={STAGE_SIZE_MODES.full}
+                    vm={vm}
+                >
+                    {alertsVisible ? (
+                        <Alerts className={styles.alertsContainer} />
+                    ) : null}
+                </StageWrapper>
+                {alwaysEnabledModals}
+            </React.Fragment>
         ) : (
             <Box
                 className={styles.pageWrapper}
                 dir={isRtl ? 'rtl' : 'ltr'}
+                style={{
+                    minWidth: 1024 + Math.max(0, customStageSize.width - 480),
+                    minHeight: 640 + Math.max(0, customStageSize.height - 360)
+                }}
                 {...componentProps}
             >
+                {alwaysEnabledModals}
                 {telemetryModalVisible ? (
                     <TelemetryModal
                         isRtl={isRtl}
@@ -181,13 +246,19 @@ const GUIComponent = props => {
                     />
                 ) : null}
                 {loading ? (
-                    <Loader />
+                    <Loader isFullScreen />
                 ) : null}
                 {isCreating ? (
-                    <Loader messageId="gui.loader.creating" />
+                    <Loader
+                        isFullScreen
+                        messageId="gui.loader.creating"
+                    />
                 ) : null}
-                {isRendererSupported ? null : (
-                    <WebGlModal isRtl={isRtl} />
+                {isBrowserSupported() ? null : (
+                    <BrowserModal
+                        isRtl={isRtl}
+                        onClickDesktopSettings={onClickDesktopSettings}
+                    />
                 )}
                 {tipsLibraryVisible ? (
                     <TipsLibrary />
@@ -209,17 +280,12 @@ const GUIComponent = props => {
                         onRequestClose={onRequestCloseCostumeLibrary}
                     />
                 ) : null}
-                {<DebugModal
-                    isOpen={debugModalVisible}
-                    onClose={onRequestCloseDebugModal}
-                />}
                 {backdropLibraryVisible ? (
                     <BackdropLibrary
                         vm={vm}
                         onRequestClose={onRequestCloseBackdropLibrary}
                     />
                 ) : null}
-                <HomeScreen onStartSelectingFileUpload={onStartSelectingFileUpload} />
                 <MenuBar
                     accountNavOpen={accountNavOpen}
                     authorId={authorId}
@@ -241,8 +307,14 @@ const GUIComponent = props => {
                     logo={logo}
                     renderLogin={renderLogin}
                     showComingSoon={showComingSoon}
+                    showOpenFilePicker={showOpenFilePicker}
+                    showSaveFilePicker={showSaveFilePicker}
                     onClickAbout={onClickAbout}
                     onClickAccountNav={onClickAccountNav}
+                    onClickAddonSettings={onClickAddonSettings}
+                    onClickDesktopSettings={onClickDesktopSettings}
+                    onClickNewWindow={onClickNewWindow}
+                    onClickPackager={onClickPackager}
                     onClickLogo={onClickLogo}
                     onCloseAccountNav={onCloseAccountNav}
                     onLogOut={onLogOut}
@@ -268,7 +340,7 @@ const GUIComponent = props => {
                                     <Tab className={tabClassNames.tab}>
                                         <img
                                             draggable={false}
-                                            src={codeIcon}
+                                            src={codeIcon()}
                                         />
                                         <FormattedMessage
                                             defaultMessage="Code"
@@ -282,7 +354,7 @@ const GUIComponent = props => {
                                     >
                                         <img
                                             draggable={false}
-                                            src={costumesIcon}
+                                            src={costumesIcon()}
                                         />
                                         {targetIsStage ? (
                                             <FormattedMessage
@@ -304,7 +376,7 @@ const GUIComponent = props => {
                                     >
                                         <img
                                             draggable={false}
-                                            src={soundsIcon}
+                                            src={soundsIcon()}
                                         />
                                         <FormattedMessage
                                             defaultMessage="Sounds"
@@ -316,14 +388,15 @@ const GUIComponent = props => {
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     <Box className={styles.blocksWrapper}>
                                         <Blocks
-                                            key={`${blocksId}/${theme}`}
+                                            key={`${blocksId}/${theme.id}`}
                                             canUseCloud={canUseCloud}
                                             grow={1}
                                             isVisible={blocksTabVisible}
                                             options={{
-                                                media: `${basePath}static/${themeMap[theme].blocksMediaFolder}/`
+                                                media: `${basePath}static/${theme.getBlocksMediaFolder()}/`
                                             }}
                                             stageSize={stageSize}
+                                            onOpenCustomExtensionModal={onOpenCustomExtensionModal}
                                             theme={theme}
                                             vm={vm}
                                         />
@@ -346,7 +419,9 @@ const GUIComponent = props => {
                                     </Box>
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    {costumesTabVisible ? <CostumeTab vm={vm} /> : null}
+                                    {costumesTabVisible ? <CostumeTab
+                                        vm={vm}
+                                    /> : null}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     {soundsTabVisible ? <SoundTab vm={vm} /> : null}
@@ -360,7 +435,7 @@ const GUIComponent = props => {
                         <Box className={classNames(styles.stageAndTargetWrapper, styles[stageSize])}>
                             <StageWrapper
                                 isFullScreen={isFullScreen}
-                                isRendererSupported={isRendererSupported}
+                                isRendererSupported={isRendererSupported()}
                                 isRtl={isRtl}
                                 stageSize={stageSize}
                                 vm={vm}
@@ -406,14 +481,19 @@ GUIComponent.propTypes = {
     children: PropTypes.node,
     costumeLibraryVisible: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
-    debugModalVisible: PropTypes.bool,
+    customStageSize: PropTypes.shape({
+        width: PropTypes.number,
+        height: PropTypes.number
+    }),
     enableCommunity: PropTypes.bool,
     intl: intlShape.isRequired,
     isCreating: PropTypes.bool,
+    isEmbedded: PropTypes.bool,
     isFullScreen: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isRtl: PropTypes.bool,
     isShared: PropTypes.bool,
+    isWindowFullScreen: PropTypes.bool,
     isTotallyNormal: PropTypes.bool,
     loading: PropTypes.bool,
     logo: PropTypes.string,
@@ -421,14 +501,18 @@ GUIComponent.propTypes = {
     onActivateSoundsTab: PropTypes.func,
     onActivateTab: PropTypes.func,
     onClickAccountNav: PropTypes.func,
+    onClickAddonSettings: PropTypes.func,
+    onClickDesktopSettings: PropTypes.func,
+    onClickNewWindow: PropTypes.func,
+    onClickPackager: PropTypes.func,
     onClickLogo: PropTypes.func,
     onCloseAccountNav: PropTypes.func,
     onExtensionButtonClick: PropTypes.func,
+    onOpenCustomExtensionModal: PropTypes.func,
     onLogOut: PropTypes.func,
     onOpenRegistration: PropTypes.func,
     onRequestCloseBackdropLibrary: PropTypes.func,
     onRequestCloseCostumeLibrary: PropTypes.func,
-    onRequestCloseDebugModal: PropTypes.func,
     onRequestCloseTelemetryModal: PropTypes.func,
     onSeeCommunity: PropTypes.func,
     onShare: PropTypes.func,
@@ -440,13 +524,22 @@ GUIComponent.propTypes = {
     onTelemetryModalOptOut: PropTypes.func,
     onToggleLoginOpen: PropTypes.func,
     renderLogin: PropTypes.func,
+    securityManager: PropTypes.shape({}),
     showComingSoon: PropTypes.bool,
+    showOpenFilePicker: PropTypes.func,
+    showSaveFilePicker: PropTypes.func,
     soundsTabVisible: PropTypes.bool,
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
     targetIsStage: PropTypes.bool,
     telemetryModalVisible: PropTypes.bool,
-    theme: PropTypes.string,
+    theme: PropTypes.instanceOf(Theme),
     tipsLibraryVisible: PropTypes.bool,
+    usernameModalVisible: PropTypes.bool,
+    settingsModalVisible: PropTypes.bool,
+    customExtensionModalVisible: PropTypes.bool,
+    fontsModalVisible: PropTypes.bool,
+    unknownPlatformModalVisible: PropTypes.bool,
+    invalidProjectModalVisible: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired
 };
 GUIComponent.defaultProps = {
@@ -474,6 +567,8 @@ GUIComponent.defaultProps = {
 };
 
 const mapStateToProps = state => ({
+    customStageSize: state.scratchGui.customStageSize,
+    isWindowFullScreen: state.scratchGui.tw.isWindowFullScreen,
     // This is the button's mode, as opposed to the actual current state
     blocksId: state.scratchGui.timeTravel.year.toString(),
     stageSizeMode: state.scratchGui.stageSize.stageSize,

@@ -1,18 +1,29 @@
 @import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/z-index.css";
+@import "../../css/filters.css";
 
 .stage-header-wrapper {
-    position: relative;
+    position: absolute;
+    top: 0;
+}
+[dir="ltr"] .stage-header-wrapper {
+    right: 0;
+}
+[dir="rtl"] .stage-header-wrapper {
+    left: 0;
 }
 
 .stage-header-wrapper-overlay {
     position: fixed;
-    background-color: rgb(232, 237, 241);
+    background-color: $fullscreen-accent;
     top: 0;
     left: 0;
     right: 0;
     z-index: $z-index-stage-header;
+}
+.stage-header-wrapper-overlay.embedded {
+    background-color: transparent;
 }
 
 .stage-menu-wrapper {
@@ -24,12 +35,6 @@
     height: $stage-menu-height;
     padding-top: $space;
     padding-bottom: $space;
-}
-
-.embed-scratch-logo img {
-    height:  1.6rem;
-    vertical-align: middle;
-    opacity: .6;
 }
 
 .stage-size-row {
@@ -46,11 +51,13 @@
     border-radius: $form-radius;
 }
 
-[dir="ltr"] .stage-size-toggle-group {
+[dir="ltr"] .stage-size-toggle-group,
+[dir="ltr"] .settings-button {
     margin-right: .2rem;
 }
 
-[dir="rtl"] .stage-size-toggle-group {
+[dir="rtl"] .stage-size-toggle-group,
+[dir="rtl"] .settings-button {
     margin-left: .2rem;
 }
 
@@ -73,8 +80,14 @@
 .stage-button-icon {
     width: 100%;
     height: 100%;
+    filter: $filter-icon-gray;
 }
 
 [dir="rtl"] .stage-button-icon {
     transform: scaleX(-1);
+}
+
+.fullscreen-buttons-row {
+    /* relied on by addons */
+    display: flex;
 }

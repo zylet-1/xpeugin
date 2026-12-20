@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {connect} from 'react-redux';
-import locales from 'scratch-l10n';
+import locales from '@turbowarp/scratch-l10n';
 
 import check from './check.svg';
 import {MenuItem, Submenu} from '../menu/menu.jsx';
@@ -28,7 +28,7 @@ class LanguageMenu extends React.PureComponent {
     componentDidUpdate (prevProps) {
         // If the submenu has been toggled open, try scrolling the selected option into view.
         if (!prevProps.menuOpen && this.props.menuOpen && this.selectedRef) {
-            this.selectedRef.scrollIntoView({block: 'center'});
+            this.scrollSelectedIntoView();
         }
     }
 
@@ -39,8 +39,23 @@ class LanguageMenu extends React.PureComponent {
     handleMouseOver () {
         // If we are using hover rather than clicks for submenus, scroll the selected option into view
         if (!this.props.menuOpen && this.selectedRef) {
-            this.selectedRef.scrollIntoView({block: 'center'});
+            this.scrollSelectedIntoView();
         }
+    }
+
+    scrollSelectedIntoView () {
+        // the native scrollIntoView() scrolls the entire page when used outside the editor,
+        // so we do this manually instead.
+        // selectedRef is the checkmark <img>, its parent is a <div> from <MenuItem>, then a <div> from <SubMenu>
+
+        const menuItem = this.selectedRef.parentNode;
+        const scrollContainer = menuItem.parentNode;
+
+        const itemHeight = menuItem.offsetHeight;
+        const selectedItemPosition = menuItem.offsetTop;
+        const visibleHeight = scrollContainer.offsetHeight;
+
+        scrollContainer.scrollTop = selectedItemPosition - (visibleHeight / 2) + (itemHeight / 2);
     }
 
     render () {
@@ -56,6 +71,7 @@ class LanguageMenu extends React.PureComponent {
                     <img
                         className={styles.icon}
                         src={languageIcon}
+                        draggable={false}
                     />
                     <span className={styles.submenuLabel}>
                         <FormattedMessage
@@ -67,6 +83,7 @@ class LanguageMenu extends React.PureComponent {
                     <img
                         className={styles.expandCaret}
                         src={dropdownCaret}
+                        draggable={false}
                     />
                 </div>
                 <Submenu
@@ -79,7 +96,6 @@ class LanguageMenu extends React.PureComponent {
                                 <MenuItem
                                     key={locale}
                                     className={styles.languageMenuItem}
-                                    // eslint-disable-next-line react/jsx-no-bind
                                     onClick={() => this.props.onChangeLanguage(locale)}
                                 >
                                     <img
@@ -87,6 +103,7 @@ class LanguageMenu extends React.PureComponent {
                                             [styles.selected]: this.props.currentLocale === locale
                                         })}
                                         src={check}
+                                        draggable={false}
                                         {...(this.props.currentLocale === locale && {ref: this.setRef})}
                                     />
                                     {locales[locale].name}

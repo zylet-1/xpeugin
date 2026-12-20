@@ -16,14 +16,11 @@ const DeleteButton = props => (
         tabIndex={props.tabIndex}
         onClick={props.onClick}
     >
-        <div
-            className={classNames(styles.deleteButtonVisible, {
-                [styles.deleteButtonClicked]: props.isConfirmationModalOpened
-            })}
-        >
+        <div className={styles.deleteButtonVisible}>
             <img
                 className={styles.deleteIcon}
                 src={deleteIcon}
+                draggable={false}
             />
         </div>
     </div>
@@ -33,7 +30,6 @@ const DeleteButton = props => (
 DeleteButton.propTypes = {
     className: PropTypes.string,
     onClick: PropTypes.func.isRequired,
-    isConfirmationModalOpened: PropTypes.bool,
     tabIndex: PropTypes.number
 };
 

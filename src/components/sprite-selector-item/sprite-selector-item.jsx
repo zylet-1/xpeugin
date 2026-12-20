@@ -36,6 +36,7 @@ const SpriteSelectorItem = props => (
                     <img
                         className={styles.spriteImage}
                         draggable={false}
+                        loading="lazy"
                         src={props.costumeURL}
                     />
                 </div>
@@ -50,7 +51,6 @@ const SpriteSelectorItem = props => (
         {(props.selected && props.onDeleteButtonClick) ? (
             <DeleteButton
                 className={styles.deleteButton}
-                isConfirmationModalOpened={props.isDeleteConfirmationModalOpened}
                 onClick={props.onDeleteButtonClick}
             />
         ) : null }
@@ -74,6 +74,15 @@ const SpriteSelectorItem = props => (
                         />
                     </MenuItem>
                 ) : null }
+                {props.onRenameButtonClick ? (
+                    <MenuItem onClick={props.onRenameButtonClick}>
+                        <FormattedMessage
+                            defaultMessage="rename"
+                            description="Menu item to rename an item"
+                            id="tw.spriteSelectorItem.rename"
+                        />
+                    </MenuItem>
+                ) : null}
                 {props.onDeleteButtonClick ? (
                     <DangerousMenuItem onClick={props.onDeleteButtonClick}>
                         <FormattedMessage
@@ -93,18 +102,18 @@ SpriteSelectorItem.propTypes = {
     componentRef: PropTypes.func,
     costumeURL: PropTypes.string,
     details: PropTypes.string,
-    name: PropTypes.string.isRequired,
+    name: PropTypes.any,
     number: PropTypes.number,
     onClick: PropTypes.func,
     onDeleteButtonClick: PropTypes.func,
     onDuplicateButtonClick: PropTypes.func,
     onExportButtonClick: PropTypes.func,
+    onRenameButtonClick: PropTypes.func,
     onMouseDown: PropTypes.func,
     onMouseEnter: PropTypes.func,
     onMouseLeave: PropTypes.func,
     preventContextMenu: PropTypes.bool,
-    selected: PropTypes.bool.isRequired,
-    isDeleteConfirmationModalOpened: PropTypes.bool
+    selected: PropTypes.bool.isRequired
 };
 
 export default SpriteSelectorItem;

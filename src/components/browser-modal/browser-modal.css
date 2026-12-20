@@ -45,38 +45,28 @@
 }
 
 .body {
-    background: $ui-white;
+    background: $ui-modal-background;
     padding: 1.5rem 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.title {
     text-align: center;
 }
 
-/* Confirmation buttons at the bottom of the modal */
-.button-row {
-    margin: 1.5rem 0;
-    font-weight: bolder;
-    text-align: right;
+.desktop-settings-outer {
     display: flex;
     justify-content: center;
 }
 
-.button-row button {
-    border: 1px solid $looks-secondary;
-    border-radius: 0.25rem;
-    padding: 0.5rem 2rem;
-    background: $looks-secondary;
-    color: white;
+.desktop-settings-inner {
+    font: inherit;
     font-weight: bold;
-    font-size: 0.875rem;
-    cursor: pointer;
-}
-
-.faq-link-text {
-    margin: 2rem 0 .5rem 0;
-    font-size: .875rem;
-    color: $text-primary;
-}
-
-.faq-link {
-    color: $looks-secondary;
-    text-decoration: none;
+    padding: 0.75rem 1rem;
+    border-radius: 0.25rem;
+    border: 1px solid $ui-black-transparent;
+    background-color: $looks-secondary;
+    color: white;
 }

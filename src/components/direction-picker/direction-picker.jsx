@@ -11,9 +11,9 @@ import Dial from './dial.jsx';
 
 import styles from './direction-picker.css';
 
-import allAroundIcon from './icon--all-around.svg';
-import leftRightIcon from './icon--left-right.svg';
-import dontRotateIcon from './icon--dont-rotate.svg';
+import allAroundIcon from '!!../../lib/tw-recolor/build!./icon--all-around.svg';
+import leftRightIcon from '!!../../lib/tw-recolor/build!./icon--left-right.svg';
+import dontRotateIcon from '!!../../lib/tw-recolor/build!./icon--dont-rotate.svg';
 
 const BufferedInput = BufferedInputHOC(Input);
 
@@ -96,7 +96,7 @@ const DirectionPicker = props => (
                 disabled={props.disabled}
                 label={directionLabel}
                 tabIndex="0"
-                type="text"
+                type="number"
                 value={props.disabled ? '' : props.direction}
                 onFocus={props.onOpenPopover}
                 onSubmit={props.onChangeDirection}

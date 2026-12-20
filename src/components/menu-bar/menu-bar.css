@@ -7,6 +7,7 @@
     flex-direction: row;
     justify-content: space-between;
     flex-wrap: nowrap;
+    gap: 0.5rem;
 
     /*
         For most things, we shouldn't explicitly set height, and let the
@@ -27,8 +28,9 @@
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: $menu-bar-standard-font-size;
     font-weight: bold;
-    background-color: $looks-secondary;
-    color: $ui-white;
+    background-color: $menu-bar-background;
+    background-image: $menu-bar-background-image;
+    color: $menu-bar-foreground;
 }
 
 .main-menu {
@@ -38,6 +40,7 @@
     flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
+    gap: 0.5rem;
 }
 .inactive {
     opacity: 0;
@@ -53,9 +56,7 @@
 
 .menu-bar-item {
     display: flex;
-    padding: 0 0.25rem;
     text-decoration: none;
-    color: $ui-white;
     user-select: none;
     align-self: center;
     position: relative;
@@ -87,16 +88,11 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 0.5rem;
 }
 
 .file-group .menu-bar-item {
-    margin: 0 .25rem;
-    padding: 0 0.75rem;
-}
-
-.file-group .no-offset {
-    margin: 0 .25rem;
-    padding: 0 0.25rem;
+    padding: 0 0.5rem;
 }
 
 .menu-bar-menu {
@@ -105,17 +101,17 @@
 }
 
 .feedback-link {
-    color: $looks-secondary;
+    color: #000000;
     text-decoration: none;
 }
 
 .feedback-button {
-    background-color: $ui-white;
+    background-color: white;
+    color: inherit;
     height: 34px;
 }
 
 .divider {
-    margin: 0 .5rem;
     height: 34px;
 }
 
@@ -210,7 +206,7 @@
 }
 
 .mystuff > a {
-  background-image: url("./icon--mystuff.png");
+  /* background-image: url("/images/mystuff.png"); */
 }
 
 .about-icon {
@@ -220,19 +216,28 @@
 }
 
 .collapsible-label {
-    margin: 0 .5rem 0 .25rem;
+    margin: 0 .25rem;
 }
 
-[dir="rtl"] .collapsible-label {
-    margin: 0 0.25rem 0 0.5rem;
-}
-
-@media only screen and (max-width: 1024px) {
-    .tutorials-label, .collapsible-label, .debug-label{
+@media only screen and (max-width: 1124px) {
+    .tutorials-label, .collapsible-label {
         display: none;
     }
 
     .help-icon {
         margin-right: 0;
     }
+}
+
+.menu-item-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* XPenguin yellow menu bar: black text and icons */
+.menu-bar img {
+    filter: brightness(0);
+}
+.menu-bar .scratch-logo {
+    filter: none;
 }
