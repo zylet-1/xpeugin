@@ -3,7 +3,6 @@ const CLOSE_MODAL = 'scratch-gui/modals/CLOSE_MODAL';
 
 const MODAL_BACKDROP_LIBRARY = 'backdropLibrary';
 const MODAL_COSTUME_LIBRARY = 'costumeLibrary';
-const MODAL_DEBUG = 'debugModal';
 const MODAL_EXTENSION_LIBRARY = 'extensionLibrary';
 const MODAL_LOADING_PROJECT = 'loadingProject';
 const MODAL_TELEMETRY = 'telemetryModal';
@@ -12,11 +11,17 @@ const MODAL_SPRITE_LIBRARY = 'spriteLibrary';
 const MODAL_SOUND_RECORDER = 'soundRecorder';
 const MODAL_CONNECTION = 'connectionModal';
 const MODAL_TIPS_LIBRARY = 'tipsLibrary';
+const MODAL_USERNAME = 'usernameModal';
+const MODAL_SETTINGS = 'settingsModal';
+const MODAL_CUSTOM_EXTENSION = 'customExtensionModal';
+const MODAL_RESTORE_POINTS = 'restorePointModal';
+const MODAL_FONTS = 'fontsModal';
+const MODAL_UNKNOWN_PLATFORM = 'unknownPlatformModal';
+const MODAL_INVALID_PROJECT = 'invalidProjectModal';
 
 const initialState = {
     [MODAL_BACKDROP_LIBRARY]: false,
     [MODAL_COSTUME_LIBRARY]: false,
-    [MODAL_DEBUG]: false,
     [MODAL_EXTENSION_LIBRARY]: false,
     [MODAL_LOADING_PROJECT]: false,
     [MODAL_TELEMETRY]: false,
@@ -24,7 +29,14 @@ const initialState = {
     [MODAL_SPRITE_LIBRARY]: false,
     [MODAL_SOUND_RECORDER]: false,
     [MODAL_CONNECTION]: false,
-    [MODAL_TIPS_LIBRARY]: false
+    [MODAL_TIPS_LIBRARY]: false,
+    [MODAL_USERNAME]: false,
+    [MODAL_SETTINGS]: false,
+    [MODAL_CUSTOM_EXTENSION]: false,
+    [MODAL_RESTORE_POINTS]: false,
+    [MODAL_FONTS]: false,
+    [MODAL_UNKNOWN_PLATFORM]: false,
+    [MODAL_INVALID_PROJECT]: false
 };
 
 const reducer = function (state, action) {
@@ -60,9 +72,6 @@ const openBackdropLibrary = function () {
 const openCostumeLibrary = function () {
     return openModal(MODAL_COSTUME_LIBRARY);
 };
-const openDebugModal = function () {
-    return openModal(MODAL_DEBUG);
-};
 const openExtensionLibrary = function () {
     return openModal(MODAL_EXTENSION_LIBRARY);
 };
@@ -87,14 +96,32 @@ const openConnectionModal = function () {
 const openTipsLibrary = function () {
     return openModal(MODAL_TIPS_LIBRARY);
 };
+const openUsernameModal = function () {
+    return openModal(MODAL_USERNAME);
+};
+const openSettingsModal = function () {
+    return openModal(MODAL_SETTINGS);
+};
+const openCustomExtensionModal = function () {
+    return openModal(MODAL_CUSTOM_EXTENSION);
+};
+const openRestorePointModal = function () {
+    return openModal(MODAL_RESTORE_POINTS);
+};
+const openFontsModal = function () {
+    return openModal(MODAL_FONTS);
+};
+const openUnknownPlatformModal = function () {
+    return openModal(MODAL_UNKNOWN_PLATFORM);
+};
+const openInvalidProjectModal = function () {
+    return openModal(MODAL_INVALID_PROJECT);
+};
 const closeBackdropLibrary = function () {
     return closeModal(MODAL_BACKDROP_LIBRARY);
 };
 const closeCostumeLibrary = function () {
     return closeModal(MODAL_COSTUME_LIBRARY);
-};
-const closeDebugModal = function () {
-    return closeModal(MODAL_DEBUG);
 };
 const closeExtensionLibrary = function () {
     return closeModal(MODAL_EXTENSION_LIBRARY);
@@ -120,12 +147,32 @@ const closeTipsLibrary = function () {
 const closeConnectionModal = function () {
     return closeModal(MODAL_CONNECTION);
 };
+const closeUsernameModal = function () {
+    return closeModal(MODAL_USERNAME);
+};
+const closeSettingsModal = function () {
+    return closeModal(MODAL_SETTINGS);
+};
+const closeCustomExtensionModal = function () {
+    return closeModal(MODAL_CUSTOM_EXTENSION);
+};
+const closeRestorePointModal = function () {
+    return closeModal(MODAL_RESTORE_POINTS);
+};
+const closeFontsModal = function () {
+    return closeModal(MODAL_FONTS);
+};
+const closeUnknownPlatformModal = function () {
+    return closeModal(MODAL_UNKNOWN_PLATFORM);
+};
+const closeInvalidProjectModal = function () {
+    return closeModal(MODAL_INVALID_PROJECT);
+};
 export {
     reducer as default,
     initialState as modalsInitialState,
     openBackdropLibrary,
     openCostumeLibrary,
-    openDebugModal,
     openExtensionLibrary,
     openLoadingProject,
     openSoundLibrary,
@@ -134,9 +181,15 @@ export {
     openTelemetryModal,
     openTipsLibrary,
     openConnectionModal,
+    openUsernameModal,
+    openSettingsModal,
+    openCustomExtensionModal,
+    openRestorePointModal,
+    openFontsModal,
+    openUnknownPlatformModal,
+    openInvalidProjectModal,
     closeBackdropLibrary,
     closeCostumeLibrary,
-    closeDebugModal,
     closeExtensionLibrary,
     closeLoadingProject,
     closeSpriteLibrary,
@@ -144,5 +197,12 @@ export {
     closeSoundRecorder,
     closeTelemetryModal,
     closeTipsLibrary,
-    closeConnectionModal
+    closeConnectionModal,
+    closeUsernameModal,
+    closeSettingsModal,
+    closeCustomExtensionModal,
+    closeRestorePointModal,
+    closeFontsModal,
+    closeUnknownPlatformModal,
+    closeInvalidProjectModal
 };

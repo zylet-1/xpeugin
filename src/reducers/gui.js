@@ -25,6 +25,8 @@ import themeReducer, {themeInitialState} from './theme';
 import timeoutReducer, {timeoutInitialState} from './timeout';
 import timeTravelReducer, {timeTravelInitialState} from './time-travel';
 import toolboxReducer, {toolboxInitialState} from './toolbox';
+import twReducer, {twInitialState} from './tw';
+import customStageSizeReducer, {customStageSizeInitialState} from './custom-stage-size';
 import vmReducer, {vmInitialState} from './vm';
 import vmStatusReducer, {vmStatusInitialState} from './vm-status';
 import workspaceMetricsReducer, {workspaceMetricsInitialState} from './workspace-metrics';
@@ -41,6 +43,7 @@ const guiInitialState = {
     cards: cardsInitialState,
     colorPicker: colorPickerInitialState,
     connectionModal: connectionModalInitialState,
+    customStageSize: customStageSizeInitialState,
     customProcedures: customProceduresInitialState,
     editorTab: editorTabInitialState,
     mode: modeInitialState,
@@ -61,6 +64,7 @@ const guiInitialState = {
     timeout: timeoutInitialState,
     timeTravel: timeTravelInitialState,
     toolbox: toolboxInitialState,
+    tw: twInitialState,
     vm: vmInitialState,
     vmStatus: vmStatusInitialState,
     workspaceMetrics: workspaceMetricsInitialState
@@ -71,6 +75,7 @@ const initPlayer = function (currentState) {
         {},
         currentState,
         {mode: {
+            isEmbedded: false,
             isFullScreen: currentState.mode.isFullScreen,
             isPlayerOnly: true,
             // When initializing in player mode, make sure to reset
@@ -84,6 +89,7 @@ const initFullScreen = function (currentState) {
         {},
         currentState,
         {mode: {
+            isEmbedded: false,
             isFullScreen: true,
             isPlayerOnly: currentState.mode.isPlayerOnly,
             hasEverEnteredEditor: currentState.mode.hasEverEnteredEditor
@@ -96,8 +102,9 @@ const initEmbedded = function (currentState) {
         {},
         currentState,
         {mode: {
-            showBranding: true,
-            isFullScreen: true,
+            isEmbedded: true,
+            // tw: embed does not need isFullScreen anymore
+            isFullScreen: false,
             isPlayerOnly: true,
             hasEverEnteredEditor: false
         }}
@@ -142,6 +149,7 @@ const guiReducer = combineReducers({
     cards: cardsReducer,
     colorPicker: colorPickerReducer,
     connectionModal: connectionModalReducer,
+    customStageSize: customStageSizeReducer,
     customProcedures: customProceduresReducer,
     editorTab: editorTabReducer,
     mode: modeReducer,
@@ -162,6 +170,7 @@ const guiReducer = combineReducers({
     timeout: timeoutReducer,
     timeTravel: timeTravelReducer,
     toolbox: toolboxReducer,
+    tw: twReducer,
     vm: vmReducer,
     vmStatus: vmStatusReducer,
     workspaceMetrics: workspaceMetricsReducer

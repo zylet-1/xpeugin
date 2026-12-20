@@ -29,8 +29,7 @@ rm -rf "$OUT/assets" "$OUT/classes"/* "$OUT/dex"/*
 mkdir -p "$OUT/assets/www"
 
 # 1. Stage the web editor as assets/www (same file set as the Gradle task)
-cp ../build/index.html ../build/gui.js "$OUT/assets/www/"
-rsync -a --exclude '*.map' --exclude '*.LICENSE.txt' ../build/chunks ../build/static "$OUT/assets/www/"
+rsync -a --exclude '*.map' --exclude '*.LICENSE.txt' ../build/ "$OUT/assets/www/"
 
 # 2. Compile Java
 "$JAVA_HOME/bin/javac" -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_JAR" \
@@ -49,7 +48,7 @@ sed 's|<manifest |<manifest package="org.scratchmod.editor" |' \
   --manifest "$OUT/AndroidManifest.xml" \
   -A "$OUT/assets" \
   --min-sdk-version 23 --target-sdk-version 34 \
-  --version-code 2 --version-name 1.1.0 \
+  --version-code 3 --version-name 2.0.0 \
   "$OUT/res.zip"
 
 # 5. Add classes.dex and align
