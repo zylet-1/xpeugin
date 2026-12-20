@@ -1,0 +1,5 @@
+# Copied editor build (regenerated from ../build, see README.md)
+www/
+node_modules/
+flatpak/build-dir/
+flatpak/repo/

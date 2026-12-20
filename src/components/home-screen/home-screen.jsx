@@ -77,12 +77,11 @@ class HomeScreen extends React.Component {
         };
     }
     handleTogglePerformance () {
-        // Compiler/Turbo performance mode: Turbo Mode plus 60 FPS.
-        // Honest limit: the TurboWarp compiler itself lives in the
-        // TurboWarp VM, which XPenguin does not use yet, so this toggle
-        // does not compile blocks to JavaScript.
+        // Real TurboWarp compiler (XPenguin 2.0 uses the TurboWarp VM):
+        // compiler + Turbo Mode + 60 FPS together.
         const vm = this.props.vm;
         const enable = !this.state.performanceOn;
+        if (vm.setCompilerOptions) vm.setCompilerOptions({enabled: enable});
         vm.setTurboMode(enable);
         vm.setCompatibilityMode(!enable);
         vm.runtime.quit();
@@ -155,9 +154,8 @@ class HomeScreen extends React.Component {
                                 ` · 60 FPS: ${performanceOn ? 'On' : 'Off'}`}
                             </div>
                             <div className={styles.performanceNote}>
-                                {'Performance mode turns on Turbo Mode and 60 FPS. ' +
-                                'The TurboWarp compiler VM is not included yet, ' +
-                                'so blocks still run in the XPenguin interpreter.'}
+                                {'TurboWarp compiler + Turbo Mode + 60 FPS. ' +
+                                'Blocks are compiled to JavaScript by the TurboWarp VM.'}
                             </div>
                         </div>
                         <button
@@ -180,6 +178,7 @@ HomeScreen.propTypes = {
         renderer: PropTypes.object,
         runtime: PropTypes.object,
         setCompatibilityMode: PropTypes.func,
+        setCompilerOptions: PropTypes.func,
         setTurboMode: PropTypes.func
     }).isRequired
 };

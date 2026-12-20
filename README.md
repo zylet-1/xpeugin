@@ -1,4 +1,4 @@
-![XPenguin 1.1.0](docs/banner.png)
+![XPenguin](docs/banner.png)
 
 # XPenguin
 
@@ -58,11 +58,11 @@ Live editor (once GitHub Pages is enabled for this repository):
 - **Performance**: projects run at **60 FPS** by default
   (**Edit > 60 FPS** toggles 60/30 FPS), plus Scratch Turbo Mode
   (**Edit > Turn on Turbo Mode**) and a combined
-  **Edit > Compiler / Turbo** toggle (Turbo Mode + 60 FPS, also on the
-  home screen). The TurboWarp compiler itself lives
-  inside TurboWarp's VM fork; XPenguin currently uses the Xcratch VM, so
-  compiled execution is not included yet - use **Package project with
-  TurboWarp** for compiled standalone builds.
+  **Edit > Compiler / Turbo** toggle (also on the home screen). XPenguin
+  uses the **TurboWarp VM**, so this enables the real TurboWarp compiler
+  (blocks compiled to JavaScript) together with Turbo Mode and 60 FPS.
+  The XPenguin look is yellow. TurboWarp is open source (MPL-2.0); XPenguin is
+  not affiliated with TurboWarp.
 
 - **TurboWarp block theme**: **Settings > Theme > TurboWarp** gives blocks
   a dark TurboWarp-style look. A built-in **Scratch** link in the menu bar

@@ -23,7 +23,7 @@ fi
 export PATH="$JAVA_HOME/bin:$PATH"
 OUT="$PWD/build-apk"
 DIST="$PWD/../dist-apps"
-APK="$DIST/xpeugin-1.1.0-android.apk"
+APK="$DIST/xpeugin-android.apk"
 mkdir -p "$OUT/classes" "$OUT/dex" "$DIST"
 rm -rf "$OUT/assets" "$OUT/classes"/* "$OUT/dex"/*
 mkdir -p "$OUT/assets/www"

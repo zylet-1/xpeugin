@@ -50,7 +50,33 @@ const baseConfig = new ScratchWebpackConfigBuilder(
                 'scratch-vm/src/sprites/sprite$':
                     path.resolve(__dirname, 'node_modules/scratch-vm/src/sprites/sprite.js'),
                 'scratch-vm/src/engine/variable$':
-                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/variable.js')
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/engine/variable.js'),
+                // Core block packages, exposed as runtime.ext_scratch3_*
+                // for TurboWarp extensions (see load-custom-extension.js).
+                'scratch-vm/src/blocks/scratch3_control$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_control.js'),
+                'scratch-vm/src/blocks/scratch3_data$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_data.js'),
+                'scratch-vm/src/blocks/scratch3_event$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_event.js'),
+                'scratch-vm/src/blocks/scratch3_looks$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_looks.js'),
+                'scratch-vm/src/blocks/scratch3_motion$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_motion.js'),
+                'scratch-vm/src/blocks/scratch3_operators$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_operators.js'),
+                'scratch-vm/src/blocks/scratch3_procedures$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_procedures.js'),
+                'scratch-vm/src/blocks/scratch3_sensing$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_sensing.js'),
+                'scratch-vm/src/blocks/scratch3_sound$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/blocks/scratch3_sound.js'),
+                'scratch-vm/src/extension-support/argument-type$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/extension-support/argument-type.js'),
+                'scratch-vm/src/extension-support/block-type$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/extension-support/block-type.js'),
+                'scratch-vm/src/util/timer$':
+                    path.resolve(__dirname, 'node_modules/scratch-vm/src/util/timer.js')
             },
             fallback: {
                 Buffer: require.resolve('buffer/'),
@@ -59,7 +85,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         }
     })
     .addModuleRule({
-        test: /\.(svg|png|wav|mp3|gif|jpg)$/,
+        test: /\.(svg|png|wav|mp3|gif|jpg|woff2?|ttf)$/,
         resourceQuery: /^$/, // reject any query string
         type: 'asset' // let webpack decide on the best type of asset
     })

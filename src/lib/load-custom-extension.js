@@ -1,4 +1,5 @@
-import {ArgumentType, BlockType} from 'scratch-vm';
+import ArgumentType from 'scratch-vm/src/extension-support/argument-type';
+import BlockType from 'scratch-vm/src/extension-support/block-type';
 // eslint-disable-next-line import/no-unresolved
 import Thread from 'scratch-vm/src/engine/thread';
 // eslint-disable-next-line import/no-unresolved
@@ -9,6 +10,26 @@ import RenderedTarget from 'scratch-vm/src/sprites/rendered-target';
 import Sprite from 'scratch-vm/src/sprites/sprite';
 // eslint-disable-next-line import/no-unresolved
 import Variable from 'scratch-vm/src/engine/variable';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3ControlBlocks from 'scratch-vm/src/blocks/scratch3_control';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3DataBlocks from 'scratch-vm/src/blocks/scratch3_data';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3EventBlocks from 'scratch-vm/src/blocks/scratch3_event';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3LooksBlocks from 'scratch-vm/src/blocks/scratch3_looks';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3MotionBlocks from 'scratch-vm/src/blocks/scratch3_motion';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3OperatorsBlocks from 'scratch-vm/src/blocks/scratch3_operators';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3ProceduresBlocks from 'scratch-vm/src/blocks/scratch3_procedures';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3SensingBlocks from 'scratch-vm/src/blocks/scratch3_sensing';
+// eslint-disable-next-line import/no-unresolved
+import Scratch3SoundBlocks from 'scratch-vm/src/blocks/scratch3_sound';
+// eslint-disable-next-line import/no-unresolved
+import Timer from 'scratch-vm/src/util/timer';
 import extensionLibraryContent from './libraries/extensions/index.jsx';
 import Cast from './turbowarp-cast';
 import normalizeExtensionURL from './normalize-extension-url';
@@ -25,10 +46,9 @@ const ensureExtensionLibrary = vm => {
 
 
 // TurboWarp extensions may read vm.exports.i_will_not_ask_for_help_when_these_break()
-// (compiler internals) at load time. XPenguin runs the Xcratch interpreter,
-// so there is no compiler to patch: provide the real VM classes plus inert
-// generator stubs extensions can wrap. Their patches are simply never called,
-// and blocks run through the interpreter as usual.
+// (compiler internals) at load time. XPenguin 2.0 uses the TurboWarp VM, which
+// provides the real compiler exports; this fallback only fills them in if a
+// VM without them is ever used.
 const ensureVmExports = vm => {
     if (vm.exports && vm.exports.i_will_not_ask_for_help_when_these_break) return;
     class TypedInput {
@@ -97,8 +117,91 @@ const ensureVmExports = vm => {
     });
 };
 
+// TurboWarp's VM exposes every block package and loaded extension on the
+// runtime as runtime.ext_<id> (e.g. runtime.ext_scratch3_looks), and
+// unsandboxed extensions read and patch those objects at load time; Events+
+// crashed with "Cannot read properties of undefined (reading 'constructor')"
+// because the Xcratch VM never sets them. Expose the core packages under the
+// same names. The objects sit on the real classes' prototypes so
+// `ext.constructor.prototype` patching reaches the code the primitives run,
+// but their constructors are not run again: a second real instance would
+// register duplicate runtime listeners (e.g. double "when key pressed"
+// hats). Primitive execution keeps using the VM's own instances.
+const coreBlockPackages = {
+    scratch3_control: Scratch3ControlBlocks,
+    scratch3_data: Scratch3DataBlocks,
+    scratch3_event: Scratch3EventBlocks,
+    scratch3_looks: Scratch3LooksBlocks,
+    scratch3_motion: Scratch3MotionBlocks,
+    scratch3_operators: Scratch3OperatorsBlocks,
+    scratch3_procedures: Scratch3ProceduresBlocks,
+    scratch3_sensing: Scratch3SensingBlocks,
+    scratch3_sound: Scratch3SoundBlocks
+};
+
+const ensureRuntimeExtensionObjects = vm => {
+    const runtime = vm.runtime;
+    for (const packageName of Object.keys(coreBlockPackages)) {
+        const key = `ext_${packageName}`;
+        if (runtime[key]) continue;
+        const packageObject = Object.create(coreBlockPackages[packageName].prototype);
+        packageObject.runtime = runtime;
+        // Plain state fields the constructors would have set, so methods
+        // called through runtime.ext_* do not trip over undefined.
+        packageObject._counter = 0;
+        packageObject._answer = '';
+        packageObject._timer = new Timer();
+        packageObject._cachedLoudness = -1;
+        packageObject._cachedLoudnessTimestamp = 0;
+        packageObject._questionList = [];
+        packageObject.waitingSounds = {};
+        runtime[key] = packageObject;
+    }
+
+    // Loaded extensions get the same treatment: capture the instance the
+    // extension manager creates and expose it as runtime.ext_<id>.
+    const extensionManager = vm.extensionManager;
+    if (extensionManager && typeof extensionManager.registerExtensionBlock === 'function' &&
+        !extensionManager.__extObjectCaptureInstalled) {
+        const originalRegister = extensionManager.registerExtensionBlock.bind(extensionManager);
+        extensionManager.registerExtensionBlock = (entry, blockClass, preload) => {
+            const instance = originalRegister(entry, blockClass, preload);
+            if (instance && entry && entry.extensionId) {
+                runtime[`ext_${entry.extensionId}`] = instance;
+            }
+            return instance;
+        };
+        extensionManager.__extObjectCaptureInstalled = true;
+    }
+
+    // Other TurboWarp runtime surface extensions reach for at load or run
+    // time. threadMap lookups that miss fall back to pushing a new thread,
+    // which is what these extensions already do when no thread is found.
+    if (!runtime.threadMap) runtime.threadMap = new Map();
+    if (typeof runtime.stageWidth === 'undefined') {
+        Object.defineProperty(runtime, 'stageWidth', {
+            get: () => runtime.constructor.STAGE_WIDTH
+        });
+    }
+    if (typeof runtime.stageHeight === 'undefined') {
+        Object.defineProperty(runtime, 'stageHeight', {
+            get: () => runtime.constructor.STAGE_HEIGHT
+        });
+    }
+    if (typeof runtime.allScriptsDo !== 'function') {
+        runtime.allScriptsDo = callback => {
+            for (const target of runtime.targets) {
+                for (const scriptId of target.blocks.getScripts()) {
+                    callback(scriptId, target);
+                }
+            }
+        };
+    }
+};
+
 const ensureTurboWarpGuiCompatibility = vm => {
     ensureVmExports(vm);
+    ensureRuntimeExtensionObjects(vm);
     const runtime = vm.runtime;
     if (!runtime.extensionStorage) runtime.extensionStorage = {};
     if (!runtime.extensionStorage.SPmbpCST) runtime.extensionStorage.SPmbpCST = {};
@@ -210,7 +313,15 @@ const registerTurboWarpExtension = (extension, name, url, vm) => {
         }
     };
     ensureExtensionLibrary(vm);
-    vm.extensionManager.registerExtensionBlock(entry, blockClass);
+    if (typeof vm.extensionManager.registerExtensionBlock === 'function') {
+        vm.extensionManager.registerExtensionBlock(entry, blockClass);
+    } else if (typeof vm.extensionManager._registerInternalExtension === 'function') {
+        // TurboWarp VM (XPenguin 2.0) registers extension objects directly.
+        vm.extensionManager._registerInternalExtension(extension);
+        vm.runtime[`ext_${extensionId}`] = extension;
+    } else {
+        throw new Error('This VM cannot register custom extensions.');
+    }
     if (url) loadedExtensionsByURL.set(url, extensionId);
     return extensionId;
 };
@@ -391,6 +502,7 @@ const loadTurboWarpExtensionScript = (url, vm) => {
 };
 
 const loadXcratchModule = (url, vm) => {
+    ensureTurboWarpGuiCompatibility(vm);
     const isBlob = String(url).startsWith('blob:');
     const normalized = isBlob ? url : normalizeExtensionURL(url);
     return vm.extensionManager.fetchExtension(normalized)

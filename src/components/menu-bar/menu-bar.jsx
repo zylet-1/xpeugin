@@ -481,10 +481,10 @@ class MenuBar extends React.Component {
         this.forceUpdate();
     }
     handleToggleCompilerTurbo () {
-        // Compiler/Turbo performance mode: Turbo Mode + 60 FPS together.
-        // The TurboWarp compiler VM itself is not included yet.
+        // Real TurboWarp compiler + Turbo Mode + 60 FPS (XPenguin 2.0).
         const vm = this.props.vm;
         const enable = !(vm.runtime.turboMode && !vm.runtime.compatibilityMode);
+        if (vm.setCompilerOptions) vm.setCompilerOptions({enabled: enable});
         vm.setTurboMode(enable);
         vm.setCompatibilityMode(!enable);
         vm.runtime.quit();

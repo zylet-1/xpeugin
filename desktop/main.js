@@ -125,7 +125,7 @@ function createWindow () {
         minHeight: 500,
         show: false,
         autoHideMenuBar: true,
-        backgroundColor: '#855cd6',
+        backgroundColor: '#ffc700',
         title: 'XPenguin',
         icon: path.join(__dirname, 'icon.png'),
         webPreferences: {

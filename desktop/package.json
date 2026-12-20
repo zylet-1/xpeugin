@@ -27,7 +27,7 @@
       "package.json"
     ],
     "flatpak": {
-      "artifactName": "xpeugin-${version}-${arch}.${ext}",
+      "artifactName": "xpeugin-${arch}.${ext}",
       "base": "org.electronjs.Electron2.BaseApp",
       "baseVersion": "24.08",
       "finishArgs": [
@@ -45,7 +45,7 @@
       "sdk": "org.freedesktop.Sdk"
     },
     "linux": {
-      "artifactName": "xpeugin-${version}-${arch}.${ext}",
+      "artifactName": "xpeugin-${arch}.${ext}",
       "category": "Education",
       "description": "XPenguin is a Scratch/TurboWarp-based block programming editor. This desktop version bundles the whole editor and runs fully offline - create projects, use extensions, and save your work as .sb3, HTML or an Electron project.",
       "icon": "icon.png",
@@ -67,7 +67,7 @@
       "maintainer": "zylet-1 (https://github.com/zylet-1)"
     },
     "mac": {
-      "artifactName": "xpeugin-${version}-mac-${arch}.${ext}",
+      "artifactName": "xpeugin-mac-${arch}.${ext}",
       "category": "public.app-category.education",
       "gatekeeperAssess": false,
       "hardenedRuntime": false,
@@ -85,7 +85,7 @@
     },
     "productName": "XPenguin",
     "win": {
-      "artifactName": "xpeugin-${version}-windows-${arch}.${ext}",
+      "artifactName": "XPenguin-Setup-${arch}.${ext}",
       "icon": "icon.png",
       "signAndEditExecutable": false,
       "target": [
@@ -93,11 +93,57 @@
           "arch": [
             "x64"
           ],
-          "target": "portable"
+          "target": "nsis"
         }
       ]
     },
-    "compression": "maximum"
+    "compression": "maximum",
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "XPenguin",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "displayLanguageSelector": true,
+      "language": "1033",
+      "menuCategory": true,
+      "warningsAsErrors": false,
+      "allowElevation": true,
+      "installerLanguages": [
+        "en_US",
+        "pl_PL",
+        "de_DE",
+        "es_ES",
+        "fr_FR",
+        "uk_UA"
+      ],
+      "artifactName": "XPenguin-Setup-${arch}.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "sb3",
+        "name": "Scratch 3 Project",
+        "description": "XPenguin / Scratch project",
+        "icon": "icon.png",
+        "role": "Editor"
+      },
+      {
+        "ext": "sb2",
+        "name": "Scratch 2 Project",
+        "description": "XPenguin / Scratch project",
+        "icon": "icon.png",
+        "role": "Editor"
+      }
+    ]
   },
   "description": "XPenguin - a Scratch/TurboWarp-based block programming editor that runs fully offline as a desktop app",
   "devDependencies": {
@@ -116,8 +162,8 @@
     "dist:flatpak": "electron-builder --linux flatpak --x64",
     "dist:linux": "electron-builder --linux AppImage deb --x64",
     "dist:mac": "electron-builder --mac zip --x64 --arm64",
-    "dist:win": "electron-builder --win portable --x64",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
     "start": "electron ."
   },
-  "version": "1.1.0"
+  "version": "2.0.0"
 }
