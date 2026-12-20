@@ -122,17 +122,16 @@ jobs:
 
       # The assisted NSIS wizard (oneClick: false) makes electron-builder
       # run the installer stub under Wine to generate the uninstaller, so
-      # Wine (32-bit) must be present on the Ubuntu runner. The portable
-      # .exe used before 2.0.0 did not need this step.
+      # Wine (32-bit) must be present on the Ubuntu runner.
       - name: Install Wine for the NSIS setup wizard
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
           sudo apt-get install -y -qq wine32:i386
 
-      - name: Build Windows installer (NSIS setup wizard) and portable .exe
+      - name: Build Windows installer (NSIS setup wizard)
         working-directory: desktop
-        run: npx electron-builder --win nsis portable --x64 --publish never
+        run: npx electron-builder --win nsis --x64 --publish never
 
       - name: Build macOS zips (Intel + Apple Silicon)
         working-directory: desktop
@@ -189,7 +188,6 @@ jobs:
           ## Downloads
 
           - **Windows installer**: `XPenguin-Setup-x64.exe` (setup wizard installer, unsigned - SmartScreen: More info, Run anyway)
-          - **Windows portable**: `XPenguin-Portable-x64.exe` (single file, runs right away, no installation, unsigned)
           - **Linux AppImage**: `xpeugin-x86_64.AppImage` (`chmod +x`, then run)
           - **Linux .deb**: `xpeugin-amd64.deb` (`sudo apt install ./xpeugin-amd64.deb`)
           - **Flatpak**: `xpeugin-x86_64.flatpak` if present, otherwise `xpeugin-flatpak-manifest.zip` (manifest + instructions)
