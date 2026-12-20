@@ -133,14 +133,12 @@
         "ext": "sb3",
         "name": "Scratch 3 Project",
         "description": "XPenguin / Scratch project",
-        "icon": "icon.png",
         "role": "Editor"
       },
       {
         "ext": "sb2",
         "name": "Scratch 2 Project",
         "description": "XPenguin / Scratch project",
-        "icon": "icon.png",
         "role": "Editor"
       }
     ]
