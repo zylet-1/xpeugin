@@ -35,7 +35,10 @@ Live editor (once GitHub Pages is enabled for this repository):
   browser supports it), **File > Save project as...** (Ctrl+Shift+S) and
   **File > Recent projects** - the last 10 saved or opened projects are
   remembered on the device and can be reopened from the menu, in the web
-  editor and in every app.
+  editor and in every app. On launch, a **home screen** like the Scratch
+  Android app shows **XPenguin** at the top with preview cards of your
+  recent projects (with stage thumbnails), plus **New project** and
+  **Open project**; the **Home** button in the menu bar reopens it.
 
 - **File > Save as HTML**: downloads the project as a single `.html` file with
   the project embedded in it, playable in a browser (green flag, stop,
@@ -54,7 +57,9 @@ Live editor (once GitHub Pages is enabled for this repository):
 
 - **Performance**: projects run at **60 FPS** by default
   (**Edit > 60 FPS** toggles 60/30 FPS), plus Scratch Turbo Mode
-  (**Edit > Turn on Turbo Mode**). The TurboWarp compiler itself lives
+  (**Edit > Turn on Turbo Mode**) and a combined
+  **Edit > Compiler / Turbo** toggle (Turbo Mode + 60 FPS, also on the
+  home screen). The TurboWarp compiler itself lives
   inside TurboWarp's VM fork; XPenguin currently uses the Xcratch VM, so
   compiled execution is not included yet - use **Package project with
   TurboWarp** for compiled standalone builds.

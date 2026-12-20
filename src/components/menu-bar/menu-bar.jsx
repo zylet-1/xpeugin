@@ -27,6 +27,7 @@ import DeletionRestorer from '../../containers/deletion-restorer.jsx';
 import TurboMode from '../../containers/turbo-mode.jsx';
 import MenuBarHOC from '../../containers/menu-bar-hoc.jsx';
 import SettingsMenu from './settings-menu.jsx';
+import Prompt from '../../containers/prompt.jsx';
 
 import {openTipsLibrary, openDebugModal} from '../../reducers/modals';
 import {setPlayer} from '../../reducers/mode';
@@ -73,6 +74,7 @@ import {
 
 import downloadBlob from '../../lib/download-blob';
 import {
+    captureStageThumbnail,
     clearRecentProjects,
     getRecentProject,
     listRecentProjects,
@@ -184,7 +186,7 @@ AboutButton.propTypes = {
 class MenuBar extends React.Component {
     constructor (props) {
         super(props);
-        this.state = {recentProjects: []};
+        this.state = {recentProjects: [], saveAsPromptOpen: false};
         bindAll(this, [
             'handleClickNew',
             'handleClickRemix',
@@ -198,10 +200,14 @@ class MenuBar extends React.Component {
             'handlePackageWithTurboWarp',
             'handleClickScratch',
             'handleToggle60Fps',
+            'handleToggleCompilerTurbo',
+            'handleClickHome',
             'handleSaveAsHtml',
             'handleSaveAsElectron',
             'handleSaveProject',
             'handleSaveProjectAs',
+            'handleSaveAsPromptOk',
+            'handleSaveAsPromptCancel',
             'handleOpenRecentProject',
             'handleClearRecentProjects',
             'refreshRecentProjects',
@@ -333,21 +339,25 @@ class MenuBar extends React.Component {
     // overwrites the same file and "Save as" picks a new one; elsewhere
     // (Android, other browsers) the platform save dialog/download is used.
     // Either way the project is remembered under File > Recent projects.
-    saveProjectToFile (saveAs) {
+    saveProjectToFile (saveAs, chosenTitle) {
         this.props.onRequestCloseFile();
         let title = this.props.projectTitle || 'Scratch Project';
         if (saveAs) {
-            // eslint-disable-next-line no-alert
-            const chosen = window.prompt('Save project as:', title);
-            if (chosen === null) return;
-            title = chosen.trim() || title;
+            if (typeof chosenTitle === 'undefined') {
+                // Ask for the new title in our own modal: window.prompt()
+                // is not supported in Electron, so it threw there and
+                // "Save project as..." silently did nothing on desktop.
+                this.setState({saveAsPromptOpen: true});
+                return;
+            }
+            title = chosenTitle.trim() || title;
             this.props.onSetProjectTitle(title);
             this.projectFileHandle = null;
         }
         const filename = `${sanitizeFilename(title)}.sb3`;
         this.props.vm.saveProjectSb3()
             .then(async content => {
-                rememberRecentProject(title, content).then(this.refreshRecentProjects);
+                rememberRecentProject(title, content, captureStageThumbnail(this.props.vm)).then(this.refreshRecentProjects); // eslint-disable-line max-len
                 if (!window.ScratchAndroid && typeof window.showSaveFilePicker === 'function') {
                     try {
                         if (!this.projectFileHandle) {
@@ -381,6 +391,13 @@ class MenuBar extends React.Component {
     handleSaveProjectAs () {
         this.saveProjectToFile(true);
     }
+    handleSaveAsPromptOk (chosenTitle) {
+        this.setState({saveAsPromptOpen: false});
+        this.saveProjectToFile(true, chosenTitle || '');
+    }
+    handleSaveAsPromptCancel () {
+        this.setState({saveAsPromptOpen: false});
+    }
     handleOpenRecentProject (project) {
         return () => {
             this.props.onRequestCloseFile();
@@ -396,7 +413,7 @@ class MenuBar extends React.Component {
                         .then(() => {
                             this.props.onSetProjectTitle(recent.title);
                             this.projectFileHandle = null;
-                            return rememberRecentProject(recent.title, recent.blob);
+                            return rememberRecentProject(recent.title, recent.blob, captureStageThumbnail(this.props.vm) || recent.thumbnail); // eslint-disable-line max-len
                         });
                 })
                 .then(this.refreshRecentProjects)
@@ -462,6 +479,21 @@ class MenuBar extends React.Component {
         vm.runtime.quit();
         vm.runtime.start();
         this.forceUpdate();
+    }
+    handleToggleCompilerTurbo () {
+        // Compiler/Turbo performance mode: Turbo Mode + 60 FPS together.
+        // The TurboWarp compiler VM itself is not included yet.
+        const vm = this.props.vm;
+        const enable = !(vm.runtime.turboMode && !vm.runtime.compatibilityMode);
+        vm.setTurboMode(enable);
+        vm.setCompatibilityMode(!enable);
+        vm.runtime.quit();
+        vm.runtime.start();
+        this.props.onRequestCloseEdit();
+        this.forceUpdate();
+    }
+    handleClickHome () {
+        window.dispatchEvent(new window.Event('xpenguin-open-home'));
     }
     handleSaveAsHtml () {
         this.props.onRequestCloseFile();
@@ -830,6 +862,10 @@ class MenuBar extends React.Component {
                                     )}</TurboMode>
                                 </MenuSection>
                                 <MenuSection>
+                                    <MenuItem onClick={this.handleToggleCompilerTurbo}>
+                                        {(this.props.vm.runtime.turboMode && !this.props.vm.runtime.compatibilityMode) ?
+                                            'Compiler / Turbo: On' : 'Compiler / Turbo: Off'}
+                                    </MenuItem>
                                     <MenuItem onClick={this.handleToggle60Fps}>
                                         {this.props.vm.runtime.compatibilityMode ?
                                             '60 FPS: Off (30 FPS)' : '60 FPS: On'}
@@ -837,6 +873,17 @@ class MenuBar extends React.Component {
                                 </MenuSection>
                             </MenuBarMenu>
 
+                        </div>
+                        <div
+                            aria-label="Home"
+                            className={classNames(styles.menuBarItem, styles.hoverable)}
+                            role="button"
+                            title="XPenguin home: your projects"
+                            onClick={this.handleClickHome}
+                        >
+                            <span className={styles.collapsibleLabel}>
+                                {'Home'}
+                            </span>
                         </div>
                         <div
                             aria-label="Scratch"
@@ -1133,6 +1180,20 @@ class MenuBar extends React.Component {
                 </div>
 
                 {aboutButton}
+                {this.state.saveAsPromptOpen ? (
+                    <Prompt
+                        defaultValue={this.props.projectTitle || 'Scratch Project'}
+                        isStage
+                        label="Save project as:"
+                        showCloudOption={false}
+                        showListMessage={false}
+                        showVariableOptions={false}
+                        title="Save project as"
+                        vm={this.props.vm}
+                        onCancel={this.handleSaveAsPromptCancel}
+                        onOk={this.handleSaveAsPromptOk}
+                    />
+                ) : null}
             </Box>
         );
     }

@@ -45,7 +45,22 @@ const projectIdForTitle = title => `project:${(title || 'Scratch Project').trim(
 
 // Remember a saved/opened project. Saving the same title again replaces the
 // older copy, so the list behaves like a real "recent files" list.
-const rememberRecentProject = (title, blob) => {
+const captureStageThumbnail = vm => {
+    try {
+        const source = vm && vm.renderer && vm.renderer.canvas;
+        if (!source || !source.width) return null;
+        if (vm.renderer.draw) vm.renderer.draw();
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.72);
+    } catch (error) {
+        return null;
+    }
+};
+
+const rememberRecentProject = (title, blob, thumbnail) => {
     if (!blob) return Promise.resolve();
     const cleanTitle = (title || 'Scratch Project').substring(0, 100);
     return runTransaction('readwrite', store => {
@@ -53,7 +68,8 @@ const rememberRecentProject = (title, blob) => {
             id: projectIdForTitle(cleanTitle),
             title: cleanTitle,
             updatedAt: Date.now(),
-            blob: blob
+            blob: blob,
+            thumbnail: thumbnail || null
         });
         const allRequest = store.getAll();
         allRequest.onsuccess = () => {
@@ -67,7 +83,7 @@ const rememberRecentProject = (title, blob) => {
 const listRecentProjects = () => runTransaction('readonly', store => store.getAll())
     .then(projects => (projects || [])
         .sort((a, b) => b.updatedAt - a.updatedAt)
-        .map(project => ({id: project.id, title: project.title, updatedAt: project.updatedAt})))
+        .map(project => ({id: project.id, title: project.title, updatedAt: project.updatedAt, thumbnail: project.thumbnail || null}))) // eslint-disable-line max-len
     .catch(() => []);
 
 const getRecentProject = id => runTransaction('readonly', store => store.get(id))
@@ -77,6 +93,7 @@ const clearRecentProjects = () => runTransaction('readwrite', store => store.cle
     .catch(() => {});
 
 export {
+    captureStageThumbnail,
     clearRecentProjects,
     getRecentProject,
     listRecentProjects,
